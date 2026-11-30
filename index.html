@@ -5,7 +5,7 @@
   window.API_BASE = "https://vapro-ai-admin.onrender.com";
 </script>
   <!-- Storefront language (TH / EN): English dictionary + engine. Thai stays the source text everywhere. -->
-  <script src="/assets/i18n-en.js?v=20261102"></script>
+  <script src="/assets/i18n-en.js?v=20261130"></script>
   <script>
   /* ========================================================
      STOREFRONT LANGUAGE (TH / EN)
@@ -10047,6 +10047,70 @@
         };
     }
 
+    /**
+     * Paired / Combo fixed-price bundle across multiple product groups (e.g. 1 Device + 1 Pod = 600 THB).
+     * Mirrors computeComboBundle on the server.
+     */
+    function computeComboBundle(items, bundleGroups, bundlePrice, maxSets) {
+        if (!Array.isArray(bundleGroups) || bundleGroups.length < 2) {
+            return { sets: 0, bundledUnits: 0, eligibleUnits: 0, promoCost: 0, remainingUnits: 0, discount: 0 };
+        }
+        const groups = bundleGroups
+            .map(g => ({
+                product_ids: Array.isArray(g && (g.product_ids || g.productIds)) ? (g.product_ids || g.productIds).map(String) : [],
+                qty: Math.max(1, Math.floor(Number(g && g.qty) || 1))
+            }))
+            .filter(g => g.product_ids.length > 0);
+        if (groups.length < 2) {
+            return { sets: 0, bundledUnits: 0, eligibleUnits: 0, promoCost: 0, remainingUnits: 0, discount: 0 };
+        }
+        const price = Math.max(0, Number(bundlePrice) || 0);
+        const units = [];
+        (items || []).forEach(it => {
+            if (!it || it.isGift) return;
+            const n = Math.max(0, Math.floor(Number(it.qty || 1) || 0));
+            for (let i = 0; i < n; i++) {
+                units.push({ idx: units.length, item: it, price: Number(it.price) || 0, used: false });
+            }
+        });
+        const cap = Math.floor(Number(maxSets) || 0);
+        const maxPossible = cap > 0 ? cap : Infinity;
+        let sets = 0;
+        let standardCost = 0;
+        let bundledUnits = 0;
+
+        while (sets < maxPossible) {
+            const pickedThisSet = [];
+            let ok = true;
+            for (const g of groups) {
+                const candidates = units
+                    .filter(u => !u.used && !pickedThisSet.includes(u) && itemMatchesListedProducts(u.item, g.product_ids))
+                    .sort((a, b) => b.price - a.price);
+                if (candidates.length < g.qty) {
+                    ok = false;
+                    break;
+                }
+                for (let i = 0; i < g.qty; i++) pickedThisSet.push(candidates[i]);
+            }
+            if (!ok) break;
+            pickedThisSet.forEach(u => {
+                u.used = true;
+                standardCost += u.price;
+                bundledUnits += 1;
+            });
+            sets += 1;
+        }
+        const promoCost = sets * price;
+        return {
+            sets,
+            bundledUnits,
+            eligibleUnits: units.length,
+            promoCost,
+            remainingUnits: units.length - bundledUnits,
+            discount: sets > 0 ? Math.max(0, Math.round(standardCost - promoCost)) : 0
+        };
+    }
+
     /* ===================== Free gifts (promotions of type GIFT) =====================
        The server decides: computeGiftEntitlements / resolveGiftSelections in promotionManager.js use
        the same rules. The page only offers the choice; picks the server cannot honour become
@@ -10313,10 +10377,15 @@
                     itemMatchesListedProducts(it, promo.product_ids || promo.productIds));
 
                 if (bPrice > 0) {
-                    const b = computeBundle(eligibleItems, bQty, bPrice, promo.maxSetsPerOrder);
+                    const isCombo = Array.isArray(promo.bundleGroups) && promo.bundleGroups.length >= 2;
+                    const b = isCombo
+                        ? computeComboBundle(cartItems, promo.bundleGroups, bPrice, promo.maxSetsPerOrder)
+                        : computeBundle(eligibleItems, bQty, bPrice, promo.maxSetsPerOrder);
                     if (b.discount > 0) {
                         autoProductDiscount += b.discount;
-                        autoDescriptions.push(`โปรเซ็ต ${bQty} ชิ้น ฿${bPrice} x${b.sets} (-฿${b.discount})`);
+                        autoDescriptions.push(isCombo
+                            ? `โปรชุดจับคู่ ฿${bPrice} x${b.sets} (-฿${b.discount})`
+                            : `โปรเซ็ต ${bQty} ชิ้น ฿${bPrice} x${b.sets} (-฿${b.discount})`);
                     }
                 }
             } else if (ruleType === 'PERCENT') {
@@ -10553,12 +10622,19 @@
                 if (m && Number(m[1]) > 0) bPrice = Number(m[1]);
             }
             if (bPrice > 0) {
-                const b = computeBundle(eligibleItems, bQty, bPrice, v.maxSetsPerOrder);
+                const isCombo = Array.isArray(v.bundleGroups) && v.bundleGroups.length >= 2;
+                const b = isCombo
+                    ? computeComboBundle(cartItems, v.bundleGroups, bPrice, v.maxSetsPerOrder)
+                    : computeBundle(eligibleItems, bQty, bPrice, v.maxSetsPerOrder);
                 if (b.sets > 0) {
                     discount = b.discount;
-                    discountDesc = `โปรเหมา ${bQty} ชิ้น ฿${bPrice} x${b.sets} (${v.code})`;
+                    discountDesc = isCombo
+                        ? `โปรชุดจับคู่ ฿${bPrice} x${b.sets} (${v.code})`
+                        : `โปรเหมา ${bQty} ชิ้น ฿${bPrice} x${b.sets} (${v.code})`;
                 } else {
-                    discountDesc = `ต้องสั่งสินค้าที่ร่วมรายการครบ ${bQty} ชิ้น (${v.code})`;
+                    discountDesc = isCombo
+                        ? `ต้องจับคู่สินค้าให้ครบตามเงื่อนไข (${v.code})`
+                        : `ต้องสั่งสินค้าที่ร่วมรายการครบ ${bQty} ชิ้น (${v.code})`;
                 }
             }
         } else {
@@ -11285,8 +11361,9 @@
       const isAuto = p.triggerType === 'AUTO' || (!p.triggerType && !(p.code || v.code));
       const ids = (p.product_ids || p.productIds || v.product_ids || []).map(String);
 
+      const isCombo = isBundle && Array.isArray(p.bundleGroups) && p.bundleGroups.length >= 2;
       let badge = isFree ? 'ส่งฟรี' : isBundle ? `฿${Number(rule.bundlePrice || p.bundlePrice || val).toLocaleString()}` : isPercent ? `${val}%` : `฿${val.toLocaleString()}`;
-      let sub = cat === 'DELIVERY' ? 'ส่งด่วน' : cat === 'POSTAL' ? 'ส่งพัสดุ' : cat === 'ALL_DELIVERY' ? 'ค่าส่ง' : isBundle ? `เหมา ${Number(rule.bundleQty || p.bundleQty || 0) || ''} ชิ้น`.replace('  ', ' ') : ids.length ? 'เฉพาะสินค้า' : 'ทั้งร้าน';
+      let sub = cat === 'DELIVERY' ? 'ส่งด่วน' : cat === 'POSTAL' ? 'ส่งพัสดุ' : cat === 'ALL_DELIVERY' ? 'ค่าส่ง' : isCombo ? 'ชุดจับคู่' : isBundle ? `เหมา ${Number(rule.bundleQty || p.bundleQty || 0) || ''} ชิ้น`.replace('  ', ' ') : ids.length ? 'เฉพาะสินค้า' : 'ทั้งร้าน';
       badge = mvcPick(p, 'badgeText', 'badge_text') || badge;
       sub = mvcPick(p, 'badgeSub', 'badge_sub') || sub;
 
@@ -12222,6 +12299,7 @@
                     return q;
                 })(),
                 bundlePrice: Number(p.pricingRule?.bundlePrice || p.bundlePrice || 0),
+                bundleGroups: Array.isArray(p.bundleGroups) && p.bundleGroups.length >= 2 ? p.bundleGroups : null,
                 type: vType,
                 targetCategory: finalTarget,
                 title: p.name || (isPostal ? `โค้ดลดส่งพัสดุ ${code}` : (isDelivery ? `โค้ดลดค่าส่ง ${code}` : `ส่วนลด ${code}`)),
