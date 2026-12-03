@@ -11954,9 +11954,10 @@
                     const claimedItemIds = new Set();
                     const matchesToAssign = [];
 
-                    // Reset all flavors first
+                    // Reset all flavors first (preserve backend-confirmed stock if media-config already synced)
                     p.groups.forEach(grp => {
                         grp.flavors.forEach(f => {
+                            const prevStock = Number(f.stock) || 0;
                             f.stock = 0;
                             f.inStock = false;
 
@@ -11997,6 +11998,10 @@
 
                             if (bestMatch && Number(bestMatch.stock) > 0) {
                                 matchesToAssign.push({ flavor: f, bestMatch, score: highestScore });
+                            } else if (window.__mediaConfigProductsSynced && prevStock > 0) {
+                                f.stock = prevStock;
+                                f.inStock = true;
+                                productHasStock = true;
                             }
                         });
                     });
@@ -16622,6 +16627,7 @@
                     try {
                         PRODUCTS.length = 0;
                         data.products.forEach(p => PRODUCTS.push(p));
+                        window.__mediaConfigProductsSynced = true;
                         renderCatalog();
                         renderRecommendedProducts();
                         syncRealInventory();
