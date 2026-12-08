@@ -11200,6 +11200,20 @@
         return R * c;
     }
 
+    // Ray-casting point-in-polygon (lng = x, lat = y). poly: [{ lat, lng }] ring; numeric strings accepted.
+    function isPointInPolygon(lat, lng, poly) {
+        const y = Number(lat);
+        const x = Number(lng);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Array.isArray(poly) || poly.length < 3) return false;
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+            const yi = Number(poly[i].lat), xi = Number(poly[i].lng);
+            const yj = Number(poly[j].lat), xj = Number(poly[j].lng);
+            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+    }
+
     function isPinnedInZone(code) {
         if (!currentPinnedCoords || typeof currentPinnedCoords.lat !== 'number' || typeof currentPinnedCoords.lng !== 'number') {
             return false;
@@ -11210,6 +11224,20 @@
         // Dynamic GPS zone from campaign config (zoneCenter + zoneRadiusM).
         // When not configured, fall through to the legacy hardcoded zones below.
         const zv = VOUCHER_MASTER[code];
+        // Polygon zone (zoneType 'polygon' with >= 3 valid vertices) takes precedence over the circle.
+        if (zv && zv.isZoneSpecific !== false && zv.zoneType === 'polygon' && Array.isArray(zv.zonePolygon)) {
+            const toNumP = x => (x === null || x === undefined || x === '') ? NaN : Number(x);
+            const poly = [];
+            zv.zonePolygon.forEach(pt => {
+                const pLat = toNumP(Array.isArray(pt) ? pt[0] : (pt && (pt.lat !== undefined ? pt.lat : pt.latitude)));
+                const pLng = toNumP(Array.isArray(pt) ? pt[1] : (pt && (pt.lng !== undefined ? pt.lng : pt.longitude)));
+                if (Number.isFinite(pLat) && Number.isFinite(pLng)) poly.push({ lat: pLat, lng: pLng });
+            });
+            if (poly.length > 1 && poly[0].lat === poly[poly.length - 1].lat && poly[0].lng === poly[poly.length - 1].lng) poly.pop();
+            if (poly.length >= 3) {
+                return isPointInPolygon(lat, lng, poly);
+            }
+        }
         if (zv && zv.isZoneSpecific !== false && zv.zoneCenter && typeof zv.zoneCenter === 'object') {
             const toNum = x => (x === null || x === undefined || x === '') ? NaN : Number(x);
             const cLat = toNum(zv.zoneCenter.lat);
@@ -12338,6 +12366,9 @@
                 zoneCenter: p.zoneCenter || null,
                 zoneRadiusM: Number(p.zoneRadiusM) || 0,
                 zoneErrorMsg: p.zoneErrorMsg || '',
+                // Zone shape: 'polygon' uses zonePolygon [{ lat, lng }], anything else the circle above
+                zoneType: p.zoneType === 'polygon' ? 'polygon' : 'circle',
+                zonePolygon: Array.isArray(p.zonePolygon) ? p.zonePolygon : null,
                 isCollectible: (p.triggerType === 'COLLECTIBLE' || !!p.isCollectible) && p.triggerType !== 'CODE',
                 triggerType: p.triggerType || (p.code ? 'CODE' : 'AUTO'),
                 collectibleNow: p.collectibleNow !== false,
