@@ -11207,6 +11207,19 @@
         const lat = currentPinnedCoords.lat;
         const lng = currentPinnedCoords.lng;
 
+        // Dynamic GPS zone from campaign config (zoneCenter + zoneRadiusM).
+        // When not configured, fall through to the legacy hardcoded zones below.
+        const zv = VOUCHER_MASTER[code];
+        if (zv && zv.isZoneSpecific !== false && zv.zoneCenter && typeof zv.zoneCenter === 'object') {
+            const toNum = x => (x === null || x === undefined || x === '') ? NaN : Number(x);
+            const cLat = toNum(zv.zoneCenter.lat);
+            const cLng = toNum(zv.zoneCenter.lng);
+            const radius = toNum(zv.zoneRadiusM);
+            if (Number.isFinite(cLat) && Number.isFinite(cLng) && Number.isFinite(radius) && radius > 0) {
+                return getGeoDistanceMeters(lat, lng, cLat, cLng) <= radius;
+            }
+        }
+
         if (code === 'MP7Y20') {
             // My Place 7 Yod exact location: 18.812608, 98.965004 (strict radius 350 meters)
             const dist = getGeoDistanceMeters(lat, lng, 18.812608, 98.965004);
@@ -11221,6 +11234,16 @@
         }
 
         return true;
+    }
+
+    // Out-of-zone message: campaign zoneErrorMsg -> legacy per-code message -> generic default
+    function getZoneErrorMsg(code) {
+        const v = VOUCHER_MASTER[code];
+        const custom = (v && typeof v.zoneErrorMsg === 'string') ? v.zoneErrorMsg.trim() : '';
+        if (custom) return custom;
+        if (code === 'MP7Y20') return 'โค้ดนี้ใช้ได้เฉพาะหมุดจัดส่งที่หอพัก มายเพลส เจ็ดยอด เท่านั้น';
+        if (code === 'CBP50') return 'โค้ดนี้ใช้ได้เฉพาะหมุดจัดส่งในโซน CBP, เซ็นทรัลเฟสติวัล และกงสุลอเมริกา เท่านั้น';
+        return 'โค้ดนี้ใช้ได้เฉพาะในพื้นที่จัดส่งที่กำหนด';
     }
 
     function applyManualPromoCode(source = 'cart') {
@@ -11257,13 +11280,7 @@
                 return;
             }
             if (!isPinnedInZone(code)) {
-                if (code === 'MP7Y20') {
-                    showToast('โค้ดส่วนลดนี้ใช้ได้เฉพาะหมุดจัดส่งที่หอพัก มายเพลส เจ็ดยอด เท่านั้น');
-                } else if (code === 'CBP50') {
-                    showToast('โค้ดส่วนลดนี้ใช้ได้เฉพาะหมุดจัดส่งในโซน CBP, เซ็นทรัลเฟสติวัล และกงสุลอเมริกา เท่านั้น');
-                } else {
-                    showToast(`โค้ดส่วนลด "${code}" ใช้ได้เฉพาะในโซนที่กำหนด (กรุณาปักหมุดในพื้นที่)`);
-                }
+                showToast(getZoneErrorMsg(code));
                 return;
             }
         }
@@ -12283,7 +12300,10 @@
             }
 
             const existing = VOUCHER_MASTER[code] || {};
-            const isZone = Boolean(p.isZoneSpecific || existing.isZoneSpecific);
+            // Admin-set isZoneSpecific decides for campaign codes; legacy hardcoded zone codes
+            // (MP7Y20/CBP50) keep their zone lock even if the campaign carries no zone data.
+            const isLegacyZoneCode = code === 'MP7Y20' || code === 'CBP50';
+            const isZone = !!p.isZoneSpecific || (isLegacyZoneCode && existing.isZoneSpecific === true);
 
             VOUCHER_MASTER[code] = {
                 code: code,
@@ -12314,6 +12334,10 @@
                 condition: p.minQty ? `สั่งซื้อครบ ${p.minQty} ชิ้นขึ้นไป` : (p.minSubtotal ? `ขั้นต่ำ ฿${p.minSubtotal}` : 'ไม่มีขั้นต่ำ'),
                 isZoneSpecific: isZone,
                 zoneKeywords: p.zoneKeywords || existing.zoneKeywords || [],
+                // GPS zone config (null/0 -> isPinnedInZone falls back to legacy MP7Y20/CBP50 logic)
+                zoneCenter: p.zoneCenter || null,
+                zoneRadiusM: Number(p.zoneRadiusM) || 0,
+                zoneErrorMsg: p.zoneErrorMsg || '',
                 isCollectible: (p.triggerType === 'COLLECTIBLE' || !!p.isCollectible) && p.triggerType !== 'CODE',
                 triggerType: p.triggerType || (p.code ? 'CODE' : 'AUTO'),
                 collectibleNow: p.collectibleNow !== false,
@@ -12610,7 +12634,8 @@
                 const invalidCode = selectedVoucher;
                 setSelectedVoucher(null);
                 populateCartVoucherSelect();
-                showToast(`ยกเลิกโค้ด "${invalidCode}" เนื่องจากหมุดจัดส่งอยู่นอกพื้นที่`);
+                const revokedZoneMsg = (VOUCHER_MASTER[invalidCode] && VOUCHER_MASTER[invalidCode].zoneErrorMsg) || '';
+                showToast(`ยกเลิกโค้ด "${invalidCode}" เนื่องจากหมุดจัดส่งอยู่นอกพื้นที่` + (revokedZoneMsg ? ` - ${revokedZoneMsg}` : ''));
             }
         }
         const count = cart.reduce((s, i) => s + i.qty, 0);
@@ -13418,7 +13443,8 @@
                 setSelectedVoucher(null);
                 populateCartVoucherSelect();
                 updateCartUI();
-                showToast(`ยกเลิกโค้ด "${invalidCode}" เนื่องจากหมุดจัดส่งอยู่นอกพื้นที่`);
+                const revokedZoneMsg = (VOUCHER_MASTER[invalidCode] && VOUCHER_MASTER[invalidCode].zoneErrorMsg) || '';
+                showToast(`ยกเลิกโค้ด "${invalidCode}" เนื่องจากหมุดจัดส่งอยู่นอกพื้นที่` + (revokedZoneMsg ? ` - ${revokedZoneMsg}` : ''));
             }
         }
 
@@ -14417,13 +14443,7 @@
                 return;
             }
             if (!isPinnedInZone(code)) {
-                if (code === 'MP7Y20') {
-                    showToast('โค้ดนี้ใช้ได้เฉพาะหมุดจัดส่งที่หอพัก มายเพลส เจ็ดยอด เท่านั้น');
-                } else if (code === 'CBP50') {
-                    showToast('โค้ดนี้ใช้ได้เฉพาะหมุดจัดส่งในโซน CBP, เซ็นทรัลเฟสติวัล และกงสุลอเมริกา เท่านั้น');
-                } else {
-                    showToast(`โค้ด "${code}" ใช้ได้เฉพาะในโซนที่กำหนด`);
-                }
+                showToast(getZoneErrorMsg(code));
                 return;
             }
         }
@@ -14508,13 +14528,7 @@
                 return;
             }
             if (!isPinnedInZone(code)) {
-                if (code === 'MP7Y20') {
-                    showToast('โค้ดนี้ใช้ได้เฉพาะหมุดจัดส่งที่หอพัก มายเพลส เจ็ดยอด เท่านั้น');
-                } else if (code === 'CBP50') {
-                    showToast('โค้ดนี้ใช้ได้เฉพาะหมุดจัดส่งในโซน CBP, เซ็นทรัลเฟสติวัล และกงสุลอเมริกา เท่านั้น');
-                } else {
-                    showToast(`โค้ด "${code}" ใช้ได้เฉพาะในโซนที่กำหนด`);
-                }
+                showToast(getZoneErrorMsg(code));
                 return;
             }
         }
@@ -15339,7 +15353,9 @@
 
         if (selectedVoucher && VOUCHER_MASTER[selectedVoucher] && VOUCHER_MASTER[selectedVoucher].isZoneSpecific) {
             if (shippingMethod !== 'express' || !isPinnedInZone(selectedVoucher)) {
-                showToast(`โค้ดส่วนลด "${selectedVoucher}" ใช้ได้เฉพาะจัดส่งในพื้นที่ที่กำหนด`);
+                showToast(shippingMethod !== 'express'
+                    ? `โค้ดส่วนลด "${selectedVoucher}" ใช้ได้เฉพาะจัดส่งในพื้นที่ที่กำหนด`
+                    : getZoneErrorMsg(selectedVoucher));
                 setSelectedVoucher(null);
                 populateCartVoucherSelect();
                 updateCartUI();
