@@ -4688,7 +4688,7 @@
                             <svg class="svg-icon-sm" viewBox="0 0 24 24" style="color:#6b7280;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                             <div>
                                 <div style="font-size:13.5px; font-weight:800; color:#ffffff;">เวอร์ชันระบบ</div>
-                                <div style="font-size:11px; color:#6b7280; margin-top:2px;">v2.5.0 (vaporselfservice)</div>
+                                <div style="font-size:11px; color:#6b7280; margin-top:2px;">v2.6.1 (vaporselfservice)</div>
                             </div>
                         </div>
                         <span style="font-size:11px; color:#ff6b00; font-weight:800;">ล่าสุด</span>
@@ -5849,7 +5849,7 @@
     // The self-service calls below act on this customer's LINE userId; the server checks the LIFF ID
     // token (header X-Line-Id-Token) belongs to the same user. One wrapper instead of editing every call.
     (function attachLineIdToken() {
-        const PROTECTED = /\/api\/selfservice\/(?:profile|address|sync-login|claim-coupon|use-coupon|sync-coupons|spin-wheel)(?:[/?]|$)/;
+        const PROTECTED = /\/api\/(?:selfservice\/(?:profile|address|sync-login|claim-coupon|use-coupon|sync-coupons|spin-wheel|order)|public\/store-status)(?:[/?]|$)/;
         const nativeFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             try {
@@ -17454,8 +17454,15 @@
             document.documentElement.style.overflow = '';
         }
     }
+    // LINE accounts the admin allows in while closed get through: send the LIFF user id once known
+    function lineUserId() {
+        try { return (typeof currentUser !== 'undefined' && currentUser && currentUser.userId) ? String(currentUser.userId) : ''; } catch (e) { return ''; }
+    }
+    var checkedUid = '';
     function check() {
-        fetch(base + '/api/public/store-status', { cache: 'no-store' })
+        var uid = lineUserId();
+        checkedUid = uid;
+        fetch(base + '/api/public/store-status' + (uid ? '?userId=' + encodeURIComponent(uid) : ''), { cache: 'no-store' })
             .then(function (r) { return r.json(); })
             .then(function (d) {
                 if (d && d.maintenance && d.maintenance.enabled) show(d.maintenance.message);
@@ -17465,6 +17472,12 @@
     }
     check();
     setInterval(check, 60000);
+    // Re-check as soon as LINE login gives the user id (first minute)
+    var waited = 0, uidTimer = setInterval(function () {
+        waited += 1;
+        if (lineUserId() !== checkedUid) check();
+        if (waited > 40) clearInterval(uidTimer);
+    }, 1500);
 })();
 </script>
 <!-- maintenance-overlay:end -->
