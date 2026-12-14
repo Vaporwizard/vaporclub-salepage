@@ -4291,7 +4291,7 @@
             <div class="lineman-home-big-card" onclick="openMapSheet()">
                 <div style="z-index:2; position:relative; max-width:56%;">
                     <div class="big-card-title">เช็คค่าส่ง</div>
-                    <div class="big-card-desc">เชียงใหม่ 30-45 นาที</div>
+                    <div class="big-card-desc">เชียงใหม่ 1-3 ชั่วโมง</div>
                 </div>
                 <img src="/assets/lineman_btn_delivery_bright.png?v=3" alt="เช็คค่าส่ง" class="big-card-img-art delivery-card-img">
             </div>
@@ -4885,7 +4885,7 @@
             <div style="font-size:12px; font-weight:800; color:#6b7280; margin-bottom:8px;">ตัวเลือกการจัดส่ง</div>
             <div style="border:1.5px solid rgba(255,107,0,0.4); background:var(--bg-surface-subtle); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                    <div style="font-size:13px; font-weight:800; color:#ffffff;">ส่งด่วนเชียงใหม่ · 30-45 นาที</div>
+                    <div style="font-size:13px; font-weight:800; color:#ffffff;">ส่งด่วนเชียงใหม่ · 1-3 ชั่วโมง</div>
                     <div style="font-size:10.5px; color:#475569; font-weight:700; margin-top:2px;" id="cart-delivery-speed-hint">ไรเดอร์วิ่งตรงจากคลังถึงคุณทันที</div>
                 </div>
                 <div style="text-align:right;">
@@ -5073,7 +5073,7 @@
         <div id="map-delivery-fee-card" style="background:var(--bg-surface-subtle); border:1.5px solid #ff6b00; border-radius:12px; padding:10px 14px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
             <div>
                 <div style="font-size:13px; font-weight:900; color:#ffffff;" id="map-delivery-fee-title">ค่าส่งด่วน ฿30</div>
-                <div style="font-size:11px; color:#475569; font-weight:700; margin-top:2px;" id="map-delivery-dist-time">ส่งด่วนถึงที่หมาย 30-45 นาที</div>
+                <div style="font-size:11px; color:#475569; font-weight:700; margin-top:2px;" id="map-delivery-dist-time">ส่งด่วนถึงที่หมาย 1-3 ชั่วโมง</div>
             </div>
             <div style="font-size:18px; font-weight:900; color:#ff6b00; font-family:var(--font-num);" id="map-delivery-fee-badge">฿30</div>
         </div>
@@ -5410,7 +5410,7 @@
         </div>
         <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
             <span style="font-weight:800; color:var(--text-main);">รูปแบบจัดส่ง:</span>
-            <span id="review-badge-type" style="color:var(--primary-green-dark); font-weight:800;">ส่งด่วนไรเดอร์ (30-45 นาที)</span>
+            <span id="review-badge-type" style="color:var(--primary-green-dark); font-weight:800;">ส่งด่วนไรเดอร์ (1-3 ชั่วโมง)</span>
         </div>
         <div style="font-size:11px; color:var(--text-muted); border-top:1px solid var(--border-main); padding-top:6px; margin-top:6px;" id="review-address-text">
             -
@@ -13378,7 +13378,7 @@
                         } else {
                             if (mapFeeTitle) { mapFeeTitle.textContent = `ค่าส่งด่วน ฿${est.fee}`; mapFeeTitle.style.color = '#ffffff'; }
                             if (mapFeeBadge) { mapFeeBadge.textContent = `฿${est.fee}`; mapFeeBadge.style.color = '#ff6b00'; }
-                            if (mapDistTime) { mapDistTime.textContent = 'ส่งด่วนถึงที่หมาย 30-45 นาที'; mapDistTime.style.color = '#475569'; }
+                            if (mapDistTime) { mapDistTime.textContent = 'ส่งด่วนถึงที่หมาย 1-3 ชั่วโมง'; mapDistTime.style.color = '#475569'; }
                         }
                     }
                 });
@@ -13526,7 +13526,7 @@
                     mapFeeBadge.style.color = '#ff6b00';
                 }
                 if (mapDistTime) {
-                    mapDistTime.textContent = 'ส่งด่วนถึงที่หมาย 30-45 นาที';
+                    mapDistTime.textContent = 'ส่งด่วนถึงที่หมาย 1-3 ชั่วโมง';
                     mapDistTime.style.color = '#475569';
                 }
                 if (confirmBtn) {
@@ -15083,7 +15083,7 @@
         if (shippingMethod === 'express') {
             const finalAddr = (currentSavedAddress && currentSavedAddress.detail) || currentUser.address || currentPlaceName || 'เชียงใหม่';
             const noteText = (currentSavedAddress && currentSavedAddress.note) || currentUser.riderNote || '';
-            document.getElementById('review-badge-type').textContent = 'ส่งด่วนไรเดอร์ (30-45 นาที)';
+            document.getElementById('review-badge-type').textContent = 'ส่งด่วนไรเดอร์ (1-3 ชั่วโมง)';
             document.getElementById('review-recipient').textContent = `${currentUser.name || 'คุณลูกค้า'} • ${currentUser.phone || '-'}`;
             document.getElementById('review-address-text').textContent = finalAddr + (noteText ? ` (หมายเหตุไรเดอร์: ${noteText})` : '');
         } else {
