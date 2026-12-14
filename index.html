@@ -5849,7 +5849,7 @@
     // The self-service calls below act on this customer's LINE userId; the server checks the LIFF ID
     // token (header X-Line-Id-Token) belongs to the same user. One wrapper instead of editing every call.
     (function attachLineIdToken() {
-        const PROTECTED = /\/api\/selfservice\/(?:profile|address|sync-login|claim-coupon|use-coupon|sync-coupons)(?:[/?]|$)/;
+        const PROTECTED = /\/api\/selfservice\/(?:profile|address|sync-login|claim-coupon|use-coupon|sync-coupons|spin-wheel)(?:[/?]|$)/;
         const nativeFetch = window.fetch.bind(window);
         window.fetch = function (input, init) {
             try {
@@ -10127,8 +10127,11 @@
 
     function giftPromosAvailable() {
         const promos = Array.isArray(window.__LATEST_PROMOTIONS) ? window.__LATEST_PROMOTIONS : [];
+        // A spin-wheel gift prize counts only while its code is the selected voucher (the server checks the win)
+        const wheelGiftSelected = p => p.wheelOnly === true && typeof selectedVoucher !== 'undefined' && !!selectedVoucher &&
+            String(p.code || '').trim().toUpperCase() === String(selectedVoucher).toUpperCase();
         return promos.filter(p => p && p.pricingRule && p.pricingRule.type === 'GIFT' && p.gift && Array.isArray(p.gift.pool) && p.gift.pool.length > 0 &&
-            (p.triggerType === 'AUTO' || !(p.code || '').trim()) && isPromoAllowedForCustomer(p) && !isVoucherUsedByCustomer(p.code, p));
+            (wheelGiftSelected(p) || ((p.triggerType === 'AUTO' || !(p.code || '').trim()) && isPromoAllowedForCustomer(p))) && !isVoucherUsedByCustomer(p.code, p));
     }
 
     /** Gifts the cart earns: [{ promo, qty, pool, chooser }] (same rule as the server). */
@@ -11409,6 +11412,12 @@
       const isCombo = isBundle && Array.isArray(p.bundleGroups) && p.bundleGroups.length >= 2;
       let badge = isFree ? 'ส่งฟรี' : isBundle ? `฿${Number(rule.bundlePrice || p.bundlePrice || val).toLocaleString()}` : isPercent ? `${val}%` : `฿${val.toLocaleString()}`;
       let sub = cat === 'DELIVERY' ? 'ส่งด่วน' : cat === 'POSTAL' ? 'ส่งพัสดุ' : cat === 'ALL_DELIVERY' ? 'ค่าส่ง' : isCombo ? 'ชุดจับคู่' : isBundle ? `เหมา ${Number(rule.bundleQty || p.bundleQty || 0) || ''} ชิ้น`.replace('  ', ' ') : ids.length ? 'เฉพาะสินค้า' : 'ทั้งร้าน';
+      if (p.wheelOnly && rule.type === 'GIFT') {
+        // Spin-wheel gift prize: no baht value, it unlocks a free item
+        const pool = mvcProductNames(p.gift && p.gift.pool);
+        badge = 'ของแถม';
+        sub = pool.length === 1 ? `แถม ${String(pool[0]).split(' ')[0]}` : `แถม ${Math.max(1, Number(p.gift && p.gift.qty) || 1)} ชิ้น`;
+      }
       badge = mvcPick(p, 'badgeText', 'badge_text') || badge;
       sub = mvcPick(p, 'badgeSub', 'badge_sub') || sub;
 
@@ -11620,7 +11629,9 @@
                 titleEl.style.color = '#ffffff';
             }
             if (discEl) {
-                discEl.textContent = v.discountPercent ? `-${v.discountPercent}%` : `-฿${v.discount}`;
+                const wp = mvcPromoFor(v.code);
+                const wheelGift = wp && wp.wheelOnly && wp.pricingRule && wp.pricingRule.type === 'GIFT';
+                discEl.textContent = wheelGift ? `แถม ${Math.max(1, Number(wp.gift && wp.gift.qty) || 1)} ชิ้น` : (v.discountPercent ? `-${v.discountPercent}%` : `-฿${v.discount}`);
                 discEl.style.color = '#ff6b00';
             }
             if (btnBox) {
@@ -17460,5 +17471,490 @@
 <div class="mvc-modal-backdrop" id="mvc-terms-backdrop" role="dialog" aria-modal="true" aria-labelledby="mvc-terms-title" onclick="if (event.target === this) closeVoucherTermsModal()">
   <div class="mvc-modal" id="mvc-terms-modal"></div>
 </div>
+<!-- spin-wheel:start (post-payment activity; everything comes from /api/selfservice/spin-wheel, hidden when no activity is open) -->
+<style id="vw-style">
+  .vw-ov, .vw-fab, .vw-toast { font-family: var(--font-thai, 'Prompt', sans-serif); }
+  .vw-fab { position: fixed; z-index: 70; right: max(14px, calc(50% - 260px + 14px)); bottom: calc(112px + var(--safe-bottom, 0px));
+    width: 58px; height: 58px; border-radius: 50%; padding: 0; cursor: pointer; background: #262a35; border: 1.5px solid rgba(255,255,255,.16);
+    box-shadow: 0 8px 22px rgba(0,0,0,.6); transition: bottom .25s ease; display: none; }
+  .vw-fab.show { display: block; }
+  .vw-fab.up { bottom: calc(166px + var(--safe-bottom, 0px)); }
+  .vw-fab svg { width: 100%; height: 100%; display: block; }
+  .vw-fab .spin { transform-origin: 29px 29px; animation: vw-idle 6s ease-in-out infinite; }
+  .vw-fab.pop { animation: vw-pop .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes vw-idle { 0%, 80% { transform: rotate(0); } 90% { transform: rotate(-30deg); } 100% { transform: rotate(0); } }
+  @keyframes vw-pop { 0% { transform: scale(1); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  .vw-badge { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #ff6b00;
+    color: #fff; font: 800 12px/18px var(--font-num, 'Inter', sans-serif); border: 2px solid #0b0c10; text-align: center; }
+  .vw-fab.zero .vw-badge { background: #1f222b; color: #94a3b8; }
+  .vw-tag { position: absolute; left: 50%; bottom: -27px; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 700; line-height: 1; text-align: center;
+    color: #e2e8f0; background: #2a2e3a; border: 1px solid rgba(255,255,255,.12); padding: 4px 8px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+  .vw-tag .t1 { display: block; }
+  .vw-tag .t2 { display: block; margin-top: 3px; font: 700 10px/1 var(--font-num, 'Inter', sans-serif); color: #ff8a3d; }
+  .vw-tag .t2:empty { display: none; }
+  .vw-fab.vw-endsoon .vw-tag .t2 { color: #ff5a5a; }
+  .vw-timer { display: flex; align-items: center; gap: 4px; margin-top: 10px; flex-wrap: wrap; }
+  .vw-timer .lb { font-size: 12px; color: #e2e8f0; margin-right: 4px; }
+  .vw-timer .bx { min-width: 28px; height: 26px; padding: 0 5px; border-radius: 7px; background: #2e3340; border: 1px solid rgba(255,255,255,.1); text-align: center; font: 800 13px/24px var(--font-num, 'Inter', sans-serif); color: #ffffff; }
+  .vw-timer .u { font-size: 11.5px; color: #94a3b8; margin: 0 4px 0 1px; }
+  .vw-timer .c { font: 800 13px/1 var(--font-num, 'Inter', sans-serif); color: #94a3b8; }
+  .vw-ov { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; color: #fff;
+    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .vw-ov.show { display: flex; }
+  .vw-ov.center { align-items: center; padding: 24px; }
+  .vw-sheet { position: relative; width: 100%; max-width: 520px; max-height: 94vh; overflow-y: auto; border-radius: 24px 24px 0 0; background: #1a1d26;
+    border-top: 1px solid rgba(255,255,255,.09); padding: 10px 20px calc(24px + var(--safe-bottom, 0px)); animation: vw-up .32s cubic-bezier(.2,.9,.3,1); }
+  @keyframes vw-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .vw-grip { width: 40px; height: 4px; border-radius: 4px; background: #3a3f4d; margin: 0 auto 14px; }
+  .vw-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .vw-eyebrow { display: inline-flex; align-items: center; gap: 6px; font: 700 11px/1 var(--font-num, 'Inter', sans-serif); letter-spacing: 1.5px; color: #94a3b8; }
+  .vw-eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: #ff6b00; box-shadow: 0 0 8px rgba(255,107,0,.8); }
+  .vw-title { font-size: 22px; font-weight: 800; line-height: 1.25; margin-top: 6px; color: #ffffff; }
+  .vw-sub { font-size: 12.5px; color: #94a3b8; margin-top: 2px; }
+  .vw-x { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.09); background: #262a35; color: #e2e8f0;
+    font-size: 18px; line-height: 32px; cursor: pointer; padding: 0; }
+  .vw-count { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 12px 14px; border-radius: 16px; background: #232733; border: 1px solid rgba(255,255,255,.1); }
+  .vw-count .num { flex: none; width: 52px; height: 52px; border-radius: 14px; background: #2e3340; display: flex; align-items: center; justify-content: center;
+    font: 800 26px/1 var(--font-num, 'Inter', sans-serif); color: #ff6b00; }
+  .vw-count.zero .num { color: #64748b; }
+  .vw-count .l1 { font-size: 12px; color: #94a3b8; }
+  .vw-count .l2 { font-size: 14.5px; font-weight: 700; color: #ffffff; margin-top: 1px; }
+  .vw-count .l3 { font-size: 11.5px; color: #ff8a3d; margin-top: 4px; }
+  .vw-count .l3:empty { display: none; }
+  .vw-dots { display: flex; gap: 4px; margin-top: 7px; }
+  .vw-dots span { width: 18px; height: 4px; border-radius: 4px; background: #3a3f4d; }
+  .vw-dots span.on { background: #ff6b00; }
+  .vw-count.shake { animation: vw-shake .45s ease; border-color: rgba(255,107,0,.6); }
+  @keyframes vw-shake { 0%,100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  .vw-count.bump .num { animation: vw-pop .6s cubic-bezier(.3,1.6,.5,1); }
+  .vw-stage { position: relative; width: 300px; height: 316px; margin: 18px auto 0; }
+  .vw-stage::before { content: ''; position: absolute; left: 50%; top: 53%; width: 300px; height: 300px; transform: translate(-50%,-50%); border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,107,0,.14) 0%, transparent 65%); pointer-events: none; }
+  .vw-stage svg { position: relative; overflow: visible; }
+  .vw-rot { transform-origin: 150px 166px; transition: transform 5s cubic-bezier(.12,.75,.1,1); }
+  .vw-dot { fill: #4a5060; }
+  .spinning .vw-dot { animation: vw-chase .5s linear infinite; }
+  @keyframes vw-chase { 0%, 100% { fill: #4a5060; } 30% { fill: #ff6b00; } }
+  .vw-pin { transform-origin: 150px 24px; }
+  .spinning .vw-pin { animation: vw-tick .11s ease-in-out infinite alternate; }
+  @keyframes vw-tick { from { transform: rotate(-7deg); } to { transform: rotate(5deg); } }
+  .vw-hub { cursor: pointer; }
+  .vw-slice-hi { transition: fill .3s; }
+  .vw-cta { display: block; width: 100%; margin: 14px 0 0; height: 52px; border: 0; border-radius: 14px; cursor: pointer;
+    font: 700 16px/1 var(--font-thai, 'Prompt', sans-serif); color: #ffffff; background: #ff6b00; box-shadow: 0 8px 20px rgba(255,107,0,.25); transition: transform .08s, opacity .2s; }
+  .vw-cta:active { transform: scale(.98); }
+  .vw-cta.off { background: #2a2e3a; color: #94a3b8; box-shadow: none; border: 1px solid rgba(255,255,255,.09); cursor: default; font-size: 14px; }
+  .vw-choice { display: none; margin-top: 14px; padding: 14px; border-radius: 16px; background: #232733; border: 1px solid rgba(255,107,0,.45); }
+  .vw-choice.on { display: block; animation: vw-up .35s ease; }
+  .vw-choice .h { font-size: 15px; font-weight: 800; color: #fff; }
+  .vw-choice .s { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .vw-choice button { display: block; width: 100%; margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: #2e3340;
+    color: #fff; text-align: left; font: 700 14px/1.35 var(--font-thai, 'Prompt', sans-serif); cursor: pointer; }
+  .vw-choice button small { display: block; font-weight: 500; font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+  .vw-win { display: none; margin-top: 14px; border-radius: 16px; background: #232733; border: 1px solid rgba(255,255,255,.1); overflow: hidden; animation: vw-up .35s ease; }
+  .vw-win.on { display: block; }
+  .vw-win .row { display: flex; align-items: stretch; }
+  .vw-win .bar { flex: none; width: 4px; background: #ff6b00; }
+  .vw-win .body { flex: 1; padding: 14px 14px 12px; min-width: 0; }
+  .vw-win .k { font-size: 11.5px; color: #94a3b8; }
+  .vw-win .pz { font-size: 19px; font-weight: 800; color: #ffffff; line-height: 1.3; margin-top: 2px; }
+  .vw-win .meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .vw-win .cd { padding: 5px 10px; border-radius: 8px; background: #2e3340; border: 1px dashed rgba(255,255,255,.18);
+    font: 700 13px/1.2 var(--font-num, 'Inter', sans-serif); letter-spacing: 1px; color: #e2e8f0; }
+  .vw-win .ex { font-size: 11.5px; color: #94a3b8; }
+  .vw-win .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid rgba(255,255,255,.06); background: #1f232d; }
+  .vw-win .ok { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #e2e8f0; }
+  .vw-win .ok svg { flex: none; }
+  .vw-win .go { flex: none; border: 1px solid rgba(255,107,0,.5); border-radius: 999px; background: transparent; color: #ff6b00; font: 700 12px/1 var(--font-thai, 'Prompt', sans-serif); padding: 8px 12px; cursor: pointer; }
+  .vw-win.big { border-color: rgba(255,107,0,.55); box-shadow: 0 0 0 1px rgba(255,107,0,.25), 0 10px 30px rgba(255,107,0,.18); }
+  .vw-win.big .k { color: #ff8a3d; font-weight: 700; }
+  .vw-giftbox { display: none; gap: 12px; align-items: center; margin-top: 10px; padding: 10px; border-radius: 12px; background: #2e3340; border: 1px solid rgba(255,255,255,.08); }
+  .vw-giftbox img { flex: none; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #fff; }
+  .vw-giftbox .gn { font-size: 14px; font-weight: 700; color: #fff; }
+  .vw-giftbox .gd { font-size: 12px; color: #cbd5e1; margin-top: 2px; line-height: 1.4; }
+  .vw-giftbox .gv { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .vw-giftbox .gv b { color: #ff8a3d; font-family: var(--font-num, 'Inter', sans-serif); }
+  .vw-terms { margin-top: 14px; border-radius: 14px; background: #232733; border: 1px solid rgba(255,255,255,.09); }
+  .vw-terms summary { cursor: pointer; list-style: none; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: #e2e8f0; }
+  .vw-terms summary::-webkit-details-marker { display: none; }
+  .vw-terms summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #94a3b8; border-bottom: 2px solid #94a3b8; transform: rotate(45deg); margin: -4px 4px 0 10px; transition: transform .2s; }
+  .vw-terms[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  .vw-terms ol { margin: 0; padding: 0 14px 14px 32px; font-size: 12px; line-height: 1.7; color: #94a3b8; }
+  .vw-card { width: 100%; max-width: 320px; border-radius: 22px; background: #1f232d; border: 1px solid rgba(255,255,255,.1); text-align: center;
+    padding: 24px 20px 18px; animation: vw-in .45s cubic-bezier(.3,1.4,.5,1); box-shadow: 0 24px 60px rgba(0,0,0,.6); position: relative; overflow: hidden; }
+  .vw-card::before { content: ''; position: absolute; left: 50%; top: -90px; width: 260px; height: 200px; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(255,107,0,.18), transparent); pointer-events: none; }
+  @keyframes vw-in { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  .vw-card .wheel { position: relative; display: block; width: 92px; height: 92px; margin: 0 auto; }
+  .vw-card .wheel .spin { transform-origin: 29px 29px; animation: vw-slow 6s linear infinite; }
+  @keyframes vw-slow { to { transform: rotate(360deg); } }
+  .vw-card .plus { display: inline-block; margin-top: 14px; padding: 5px 12px; border-radius: 999px; background: rgba(255,107,0,.16); color: #ff6b00; font-size: 12.5px; font-weight: 700; }
+  .vw-card h3 { margin: 8px 0 4px; font-size: 20px; font-weight: 800; color: #ffffff; }
+  .vw-card .sub { font-size: 13px; color: #94a3b8; }
+  .vw-card .have { margin: 14px 0 16px; padding: 10px; border-radius: 12px; background: #2e3340; font-size: 13px; color: #e2e8f0; }
+  .vw-card .have b { font: 800 18px/1 var(--font-num, 'Inter', sans-serif); color: #ff6b00; margin: 0 4px; }
+  .vw-card .vw-cta { margin-top: 0; }
+  .vw-later { display: block; margin: 10px auto 0; background: none; border: 0; color: #94a3b8; font: 600 13px/1 var(--font-thai, 'Prompt', sans-serif); cursor: pointer; padding: 6px; }
+  .vw-toast { position: fixed; z-index: 10001; left: 50%; top: 110px; transform: translateX(-50%); width: max-content; max-width: 320px; padding: 10px 14px; border-radius: 12px;
+    background: #1f222b; border: 1px solid rgba(255,255,255,.09); color: #e2e8f0; font-size: 13px; line-height: 1.45; text-align: center; display: none; box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+  @media (prefers-reduced-motion: reduce) { .vw-fab .spin, .vw-card .wheel .spin, .vw-dot { animation: none !important; } .vw-rot { transition-duration: .01s; } }
+</style>
+<canvas id="vw-confetti" style="position:fixed;inset:0;z-index:10002;pointer-events:none;display:none"></canvas>
+<div class="vw-toast" id="vw-toast"></div>
+<button class="vw-fab" id="vw-fab" type="button" aria-label="กิจกรรมหมุนวงล้อ">
+  <svg viewBox="0 0 58 58" aria-hidden="true"><g class="spin" id="vw-mini"></g><path d="M29 6 L25 0 H33 Z" fill="#ff6b00"/></svg>
+  <span class="vw-badge" id="vw-badge">0</span>
+  <span class="vw-tag"><span class="t1" id="vw-fab-label">หมุนวงล้อ</span><span class="t2" id="vw-cd-fab"></span></span>
+</button>
+<div class="vw-ov center" id="vw-gain">
+  <div class="vw-card">
+    <svg class="wheel" viewBox="0 0 58 58" aria-hidden="true"><g class="spin" id="vw-mini2"></g><path d="M29 6 L25 0 H33 Z" fill="#ff6b00"/></svg>
+    <div class="plus" id="vw-gain-plus">+1 สิทธิ์หมุน</div>
+    <h3>คุณได้รับสิทธิ์หมุนวงล้อ</h3>
+    <div class="sub" id="vw-gain-sub"></div>
+    <div class="have">สิทธิ์คงเหลือ<b id="vw-gain-n">1</b>ครั้ง</div>
+    <button class="vw-cta" id="vw-gain-go" type="button">หมุนเลย</button>
+    <button class="vw-later" id="vw-gain-later" type="button">ไว้ทีหลัง</button>
+  </div>
+</div>
+<div class="vw-ov" id="vw-ov">
+  <div class="vw-sheet" role="dialog" aria-modal="true" aria-labelledby="vw-title">
+    <div class="vw-grip"></div>
+    <div class="vw-top">
+      <div>
+        <div class="vw-eyebrow"><i></i>LUCKY SPIN</div>
+        <div class="vw-title" id="vw-title"></div>
+        <div class="vw-sub" id="vw-sub"></div>
+        <div class="vw-timer" id="vw-timer"><span class="lb">กิจกรรมสิ้นสุดใน</span><span class="bx" id="vw-d">00</span><span class="u">วัน</span><span class="bx" id="vw-h">00</span><span class="c">:</span><span class="bx" id="vw-m">00</span><span class="c">:</span><span class="bx" id="vw-s">00</span></div>
+      </div>
+      <button class="vw-x" id="vw-close" type="button" aria-label="ปิด">&times;</button>
+    </div>
+    <div class="vw-count" id="vw-count">
+      <div class="num" id="vw-n">0</div>
+      <div style="min-width:0">
+        <div class="l1">สิทธิ์การหมุนคงเหลือ</div>
+        <div class="l2" id="vw-n-sub"></div>
+        <div class="l3" id="vw-g-sub"></div>
+        <div class="vw-dots" id="vw-dots"></div>
+      </div>
+    </div>
+    <div class="vw-stage">
+      <svg viewBox="0 0 300 316" width="300" height="316" id="vw-svg" aria-hidden="true">
+        <circle cx="150" cy="166" r="146" fill="#262a35" stroke="rgba(255,255,255,.09)" stroke-width="1.5"/>
+        <g id="vw-dotsring"></g>
+        <circle cx="150" cy="166" r="132" fill="#1a1d26"/>
+        <g class="vw-rot" id="vw-rot"></g>
+        <circle cx="150" cy="166" r="129" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+        <g class="vw-hub" id="vw-hub">
+          <circle cx="150" cy="166" r="34" fill="#1a1d26" stroke="#ff6b00" stroke-width="2.5"/>
+          <circle cx="150" cy="166" r="27" fill="#2e3340"/>
+          <text x="150" y="171" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff" letter-spacing="1" font-family="Inter, sans-serif">SPIN</text>
+        </g>
+        <g class="vw-pin">
+          <path d="M150 44 L138 20 Q150 10 162 20 Z" fill="#ff6b00"/>
+          <circle cx="150" cy="22" r="4" fill="#ffffff"/>
+        </g>
+      </svg>
+    </div>
+    <button class="vw-cta" id="vw-cta" type="button">หมุนวงล้อ</button>
+    <div class="vw-choice" id="vw-choice"></div>
+    <div class="vw-win" id="vw-win">
+      <div class="row"><div class="bar"></div>
+        <div class="body">
+          <div class="k" id="vw-k">คุณได้รับ</div>
+          <div class="pz" id="vw-pz"></div>
+          <div class="vw-giftbox" id="vw-gift"></div>
+          <div class="meta"><span class="cd" id="vw-cd"></span><span class="ex" id="vw-ex"></span></div>
+        </div>
+      </div>
+      <div class="foot">
+        <div class="ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>เพิ่มเข้าโค้ดส่วนลดของฉันแล้ว</div>
+        <button class="go" id="vw-mine" type="button">ดูโค้ดของฉัน</button>
+      </div>
+    </div>
+    <details class="vw-terms" id="vw-terms-box">
+      <summary><span>เงื่อนไขกิจกรรม</span></summary>
+      <ol id="vw-terms"></ol>
+    </details>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var base = (window.API_BASE || '');
+  var SL = ['#262a35', '#323746'];
+  var CX = 150, CY = 166, R = 129;
+  var M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  var view = null, uid = '', rot = 0, busy = false, won = false, shapeKey = '';
+  var fab = $('vw-fab'), ov = $('vw-ov'), gain = $('vw-gain'), cta = $('vw-cta'), svg = $('vw-svg'), win = $('vw-win'), choiceBox = $('vw-choice');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pt(a, r, cx, cy) { var t = (a - 90) * Math.PI / 180; return [(cx == null ? CX : cx) + r * Math.cos(t), (cy == null ? CY : cy) + r * Math.sin(t)]; }
+  function arc(a0, a1, r, cx, cy) { var x = cx == null ? CX : cx, y = cy == null ? CY : cy, q0 = pt(a0, r, x, y), q1 = pt(a1, r, x, y); return 'M' + x + ' ' + y + ' L' + q0[0].toFixed(1) + ' ' + q0[1].toFixed(1) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > 180 ? 1 : 0) + ' 1 ' + q1[0].toFixed(1) + ' ' + q1[1].toFixed(1) + 'Z'; }
+  function userId() { try { return (typeof currentUser !== 'undefined' && currentUser && currentUser.userId) ? String(currentUser.userId) : ''; } catch (e) { return ''; } }
+  function thDate(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getDate() + ' ' + M[d.getMonth()] + ' ' + (d.getFullYear() + 543); }
+  function toast(msg) { var t = $('vw-toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 3200); }
+  function slices() { return (view && view.slices) || []; }
+
+  function drawWheel() {
+    var P = slices(), N = P.length || 1, A = 360 / N, s = '';
+    P.forEach(function (p, i) {
+      var a0 = i * A, m = a0 + A / 2, col = p.bigPrize ? '#ffb27a' : '#ffffff';
+      s += '<path class="vw-slice-hi" data-i="' + i + '" d="' + arc(a0, a0 + A, R) + '" fill="' + SL[i % 2] + '"/>';
+      s += '<g class="vw-lbl" data-i="' + i + '" transform="rotate(' + m + ' ' + CX + ' ' + CY + ')">' +
+        '<text class="sm" x="' + CX + '" y="' + (CY - 100) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="#94a3b8" font-family="Prompt, sans-serif">' + esc(p.top) + '</text>' +
+        '<text class="bg" data-c="' + col + '" x="' + CX + '" y="' + (CY - 73) + '" text-anchor="middle" font-size="' + (String(p.big || '').length > 4 ? 18 : 24) + '" font-weight="800" fill="' + col + '" font-family="Inter, Prompt, sans-serif">' + esc(p.big) + '</text></g>';
+    });
+    if (P.length > 1) P.forEach(function (p, i) { var q = pt(i * A, R); s += '<line x1="' + CX + '" y1="' + CY + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="#1a1d26" stroke-width="3"/>'; });
+    $('vw-rot').innerHTML = s;
+    var mini = '<circle cx="29" cy="29" r="22" fill="#1a1d26"/>';
+    P.forEach(function (p, i) { mini += '<path d="' + arc(i * A, i * A + A, 20, 29, 29) + '" fill="' + (i === 0 ? '#ff6b00' : (i % 2 ? '#4a5060' : '#353a48')) + '" stroke="#0b0c10" stroke-width="1.2"/>'; });
+    mini += '<circle cx="29" cy="29" r="6" fill="#0b0c10" stroke="#ff6b00" stroke-width="1.6"/>';
+    $('vw-mini').innerHTML = mini; $('vw-mini2').innerHTML = mini;
+  }
+  (function dotsRing() {
+    var d = '';
+    for (var k = 0; k < 30; k++) { var q = pt(k * 12, 139); d += '<circle class="vw-dot" style="animation-delay:' + (k * 0.5 / 30).toFixed(3) + 's" cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6"/>'; }
+    $('vw-dotsring').innerHTML = d;
+  })();
+
+  function highlight(i) {
+    Array.prototype.forEach.call(document.querySelectorAll('#vw-rot .vw-slice-hi'), function (el) { var j = Number(el.getAttribute('data-i')); el.setAttribute('fill', j === i ? '#ff6b00' : SL[j % 2]); });
+    Array.prototype.forEach.call(document.querySelectorAll('#vw-rot .vw-lbl .bg'), function (el) { el.setAttribute('fill', Number(el.parentNode.getAttribute('data-i')) === i ? '#ffffff' : el.getAttribute('data-c')); });
+    Array.prototype.forEach.call(document.querySelectorAll('#vw-rot .vw-lbl .sm'), function (el) { el.setAttribute('fill', Number(el.parentNode.getAttribute('data-i')) === i ? '#ffffff' : '#94a3b8'); });
+  }
+
+  function render(bump) {
+    if (!view || !view.active) { fab.classList.remove('show'); return; }
+    var n = Math.max(0, Number(view.spins) || 0), min = Number(view.minSpend) || 0;
+    fab.classList.toggle('show', n > 0 || view.showToZero !== false);
+    fab.classList.toggle('zero', n <= 0);
+    $('vw-badge').textContent = n;
+    $('vw-fab-label').textContent = view.fabLabel || 'หมุนวงล้อ';
+    $('vw-title').textContent = view.title || '';
+    $('vw-sub').textContent = view.subtitle || '';
+    $('vw-timer').style.display = view.showCountdown === false ? 'none' : '';
+    $('vw-n').textContent = n;
+    $('vw-count').classList.toggle('zero', n <= 0);
+    $('vw-n-sub').textContent = n > 0 ? 'พร้อมหมุน ' + n + ' ครั้ง' : 'ซื้อครบ ' + min.toLocaleString() + ' บาท รับสิทธิ์หมุน';
+    $('vw-g-sub').textContent = view.guaranteeIn ? (view.guaranteeIn === 1 ? 'หมุนครั้งถัดไป รับรางวัลการันตี' : 'หมุนอีก ' + view.guaranteeIn + ' ครั้ง รับรางวัลการันตี') : '';
+    var dots = '';
+    for (var j = 0; j < Math.min(Math.max(n, 1), 8); j++) dots += '<span class="' + (j < n ? 'on' : '') + '"></span>';
+    $('vw-dots').innerHTML = dots;
+    var lines = String(view.terms || '').split(/\n+/).map(function (l) { return l.replace(/^\s*\d+[.)]\s*/, '').trim(); }).filter(Boolean);
+    $('vw-terms').innerHTML = lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('');
+    $('vw-terms-box').style.display = lines.length ? '' : 'none';
+    if (!busy && !choiceBox.classList.contains('on')) {
+      cta.classList.remove('off');
+      cta.textContent = view.pendingChoice ? 'เลือกรางวัลการันตี' : n <= 0 ? 'ไปช้อปเลย ครบ ' + min.toLocaleString() + ' บาท รับสิทธิ์หมุน' : (won ? 'หมุนอีกครั้ง' : 'หมุนวงล้อ');
+    }
+    if (bump) {
+      fab.classList.remove('pop'); void fab.offsetWidth; fab.classList.add('pop');
+      var c = $('vw-count'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+    }
+  }
+
+  function storageKey() { return 'vw_spins_' + (view && view.id) + '_' + uid; }
+  function load() {
+    uid = userId();
+    return fetch(base + '/api/selfservice/spin-wheel' + (uid ? '?userId=' + encodeURIComponent(uid) : ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var next = d && d.wheel && d.wheel.active ? d.wheel : null;
+        if (busy) return;
+        view = next;
+        if (!view) { render(); return; }
+        var key = JSON.stringify(view.slices);
+        if (key !== shapeKey) { shapeKey = key; drawWheel(); }
+        // A paid bill (or an admin grant) added spins since the last visit: show "+N" once
+        if (uid) {
+          var prev = null;
+          try { prev = localStorage.getItem(storageKey()); } catch (e) {}
+          var n = Number(view.spins) || 0;
+          if (prev !== null && n > Number(prev)) {
+            $('vw-gain-plus').textContent = '+' + (n - Number(prev)) + ' สิทธิ์หมุน';
+            $('vw-gain-sub').textContent = 'จากบิลที่ชำระแล้ว ยอดตั้งแต่ ' + (Number(view.minSpend) || 0).toLocaleString() + ' บาท';
+            $('vw-gain-n').textContent = n;
+            if (!ov.classList.contains('show')) gain.classList.add('show');
+            render(true);
+          }
+          try { localStorage.setItem(storageKey(), String(n)); } catch (e) {}
+        }
+        render();
+      })
+      .catch(function () {});
+  }
+  function remember() { if (uid && view) { try { localStorage.setItem(storageKey(), String(Number(view.spins) || 0)); } catch (e) {} } }
+
+  function openSheet() { gain.classList.remove('show'); ov.classList.add('show'); render(); }
+  function closeSheet() { ov.classList.remove('show'); }
+  function nudge() {
+    var r = $('vw-rot'); r.style.transition = 'transform .5s cubic-bezier(.3,1.6,.5,1)'; r.style.transform = 'rotate(' + (rot + 14) + 'deg)';
+    setTimeout(function () { r.style.transform = 'rotate(' + rot + 'deg)'; setTimeout(function () { r.style.transition = ''; }, 500); }, 250);
+    var c = $('vw-count'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+    toast('ยังไม่มีสิทธิ์หมุน ซื้อครบ ' + (Number(view && view.minSpend) || 0).toLocaleString() + ' บาทต่อบิล รับสิทธิ์หมุน');
+  }
+
+  // The won code is already in the customer's wallet on the server; refresh the storefront's copy
+  function refreshVouchers(code) {
+    try {
+      var c = String(code || '').toUpperCase();
+      if (typeof userUsedVouchers !== 'undefined' && Array.isArray(userUsedVouchers)) {
+        var ix = userUsedVouchers.indexOf(c); if (ix >= 0) userUsedVouchers.splice(ix, 1);
+      }
+      if (typeof userClaimedVouchers !== 'undefined' && Array.isArray(userClaimedVouchers) && userClaimedVouchers.indexOf(c) < 0) {
+        userClaimedVouchers.push(c);
+        try { localStorage.setItem('vapor_claimed_vouchers', JSON.stringify(userClaimedVouchers)); } catch (e) {}
+      }
+      var q = typeof promoUserQuery === 'function' ? promoUserQuery() : (uid ? '?userId=' + encodeURIComponent(uid) : '');
+      fetch(base + '/api/selfservice/promotions' + q).then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.success && Array.isArray(d.promotions) && typeof syncCampaignsToVouchers === 'function') syncCampaignsToVouchers(d.promotions);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function giftProductOf(prize) {
+    try {
+      var id = (prize.giftPool || [])[0];
+      return id != null && typeof PRODUCTS !== 'undefined' ? PRODUCTS.find(function (p) { return String(p.id) === String(id); }) : null;
+    } catch (e) { return null; }
+  }
+  function showWin(prize, guaranteed) {
+    var isBig = !!guaranteed || slices().some(function (s) { return s.code === prize.code && s.bigPrize; });
+    $('vw-pz').textContent = prize.name || prize.code;
+    $('vw-cd').textContent = prize.code;
+    $('vw-ex').textContent = prize.expiresAt ? 'ใช้ได้ถึง ' + thDate(prize.expiresAt) : '';
+    var gEl = $('vw-gift'), gp = prize.isGift ? giftProductOf(prize) : null;
+    if (gp) {
+      var price = Number(gp.price || gp.salePrice || 0);
+      gEl.innerHTML = (gp.image ? '<img src="' + esc(gp.image) + '" alt="">' : '') + '<div style="min-width:0"><div class="gn">' + esc(gp.name) + '</div>' +
+        '<div class="gd">' + esc(prize.description || 'ใช้โค้ดนี้ในตะกร้า แล้วเลือกกลิ่นของแถมได้ตามสต็อก') + '</div>' +
+        (price > 0 ? '<div class="gv">มูลค่าของแถม <b>฿' + price.toLocaleString() + '</b></div>' : '') + '</div>';
+      gEl.style.display = 'flex';
+    } else { gEl.style.display = 'none'; }
+    $('vw-k').textContent = guaranteed ? 'รางวัลการันตี คุณได้รับ' : isBig ? 'รางวัลใหญ่ คุณได้รับ' : 'คุณได้รับ';
+    win.classList.toggle('big', isBig);
+    win.classList.add('on');
+    if (isBig) confetti();
+    refreshVouchers(prize.code);
+    won = true;
+    setTimeout(function () { win.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
+  }
+
+  function showChoice(choices) {
+    choiceBox.innerHTML = '<div class="h">รางวัลการันตี เลือกได้ 1 อย่าง</div><div class="s">ครบรอบการันตีแล้ว เลือกรางวัลที่ต้องการ</div>' +
+      choices.map(function (c) { return '<button type="button" data-code="' + esc(c.code) + '">' + esc(c.name || c.code) + (c.description ? '<small>' + esc(c.description) + '</small>' : '') + '</button>'; }).join('');
+    choiceBox.classList.add('on');
+    cta.classList.add('off'); cta.textContent = 'เลือกรางวัลด้านล่าง';
+    setTimeout(function () { choiceBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 50);
+  }
+  choiceBox.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-code]');
+    if (!b || busy) return;
+    busy = true;
+    post('choose', { userId: uid, code: b.getAttribute('data-code') }).then(function (d) {
+      busy = false;
+      if (!d || !d.success) { toast((d && d.error) || 'เลือกรางวัลไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+      choiceBox.classList.remove('on');
+      if (d.state) { view.spins = d.state.spins; view.guaranteeIn = d.state.guaranteeIn; view.pendingChoice = d.state.pendingChoice; remember(); }
+      showWin(d.prize, true);
+      render();
+    });
+  });
+
+  function post(action, body) {
+    return fetch(base + '/api/selfservice/spin-wheel/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { success: false }; }); })
+      .catch(function () { return { success: false, error: 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง' }; });
+  }
+
+  function spin() {
+    if (busy || !view) return;
+    if (!uid) { toast('กรุณาเปิดร้านผ่าน LINE เพื่อหมุนวงล้อ'); return; }
+    if ((Number(view.spins) || 0) <= 0 && !view.pendingChoice) { nudge(); return; }
+    busy = true;
+    win.classList.remove('on'); win.classList.remove('big'); choiceBox.classList.remove('on'); highlight(-1);
+    cta.textContent = 'กำลังหมุน...'; cta.classList.add('off');
+    post('spin', { userId: uid }).then(function (d) {
+      if (!d || (!d.success && !d.choice)) {
+        busy = false; render(); toast((d && d.error) || 'หมุนไม่สำเร็จ ลองใหม่อีกครั้ง');
+        if (d && /จบแล้ว/.test(d.error || '')) { view = null; render(); closeSheet(); }
+        return;
+      }
+      if (d.state) { view.spins = d.state.spins; view.guaranteeIn = d.state.guaranteeIn; view.pendingChoice = d.state.pendingChoice; remember(); }
+      var P = slices(), N = P.length || 1, A = 360 / N;
+      var i = typeof d.sliceIndex === 'number' && d.sliceIndex >= 0 ? d.sliceIndex : Math.floor(Math.random() * N);
+      var target = 360 - (i * A + A / 2) + (Math.random() * A * 0.6 - A * 0.3);
+      rot += 360 * 6 + ((target - rot % 360) + 360) % 360;
+      $('vw-rot').style.transform = 'rotate(' + rot + 'deg)';
+      svg.classList.add('spinning');
+      render();
+      setTimeout(function () {
+        svg.classList.remove('spinning');
+        busy = false;
+        if (d.choice) { showChoice(d.choice); render(); return; }
+        if (d.sliceIndex >= 0) highlight(i);
+        showWin(d.prize, !!d.guaranteed);
+        render();
+      }, 5100);
+    });
+  }
+
+  function confetti() {
+    var cv = $('vw-confetti'), cx = cv.getContext('2d');
+    cv.width = innerWidth; cv.height = innerHeight; cv.style.display = 'block';
+    var cols = ['#ff6b00', '#ffffff', '#ffb27a', '#94a3b8'], ps = [];
+    for (var n = 0; n < 120; n++) ps.push({ x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - .5) * 12, vy: -Math.random() * 13 - 4, s: 4 + Math.random() * 5, c: cols[n % 4], r: Math.random() * 6 });
+    var t0 = performance.now();
+    (function f(t) {
+      cx.clearRect(0, 0, cv.width, cv.height);
+      ps.forEach(function (q) { q.vy += .35; q.x += q.vx; q.y += q.vy; q.r += .2; cx.save(); cx.translate(q.x, q.y); cx.rotate(q.r); cx.fillStyle = q.c; cx.fillRect(-q.s / 2, -q.s / 4, q.s, q.s / 2); cx.restore(); });
+      if (t - t0 < 2200) requestAnimationFrame(f); else cv.style.display = 'none';
+    })(t0);
+  }
+
+  fab.onclick = openSheet;
+  $('vw-gain-go').onclick = openSheet;
+  $('vw-gain-later').onclick = function () { gain.classList.remove('show'); };
+  $('vw-close').onclick = closeSheet;
+  ov.onclick = function (e) { if (e.target === ov) closeSheet(); };
+  cta.onclick = function () {
+    if (busy || choiceBox.classList.contains('on')) return;
+    if (view && (Number(view.spins) || 0) <= 0 && !view.pendingChoice) { closeSheet(); if (typeof window.switchNavTab === 'function') window.switchNavTab('menu'); return; }
+    spin();
+  };
+  $('vw-hub').onclick = spin;
+  $('vw-mine').onclick = function () { closeSheet(); if (typeof window.openMyVouchersModal === 'function') window.openMyVouchersModal(); };
+
+  // Lift the button above the floating cart bar when it shows
+  setInterval(function () {
+    var bar = document.querySelector('.floating-cart-bar'), vis = false;
+    if (bar) { var cs = getComputedStyle(bar); vis = cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.1 && bar.getBoundingClientRect().height > 0; }
+    fab.classList.toggle('up', vis);
+  }, 500);
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  setInterval(function () {
+    if (!view || !view.active) return;
+    var ms = Math.max(0, Date.parse(view.endsAt) - Date.now()), sec = Math.floor(ms / 1000);
+    var dd = Math.floor(sec / 86400), hh = Math.floor(sec % 86400 / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
+    $('vw-d').textContent = pad(dd); $('vw-h').textContent = pad(hh); $('vw-m').textContent = pad(mm); $('vw-s').textContent = pad(ss);
+    $('vw-cd-fab').textContent = view.showCountdown === false ? '' : (dd > 0 ? 'อีก ' + dd + ' วัน ' + pad(hh) + ':' + pad(mm) : pad(hh) + ':' + pad(mm) + ':' + pad(ss));
+    fab.classList.toggle('vw-endsoon', dd < 1);
+    if (ms <= 0 && !busy) { view = null; render(); closeSheet(); }
+  }, 1000);
+
+  // Load now, again once LINE login gives a user id, when the app comes back to the front, and every 2 minutes
+  load();
+  var waited = 0, idTimer = setInterval(function () {
+    waited += 1;
+    if (userId() !== uid) load();
+    if (waited > 40) clearInterval(idTimer);
+  }, 1500);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(); });
+  setInterval(function () { if (document.visibilityState === 'visible' && !busy) load(); }, 120000);
+})();
+</script>
+<!-- spin-wheel:end -->
 </body>
 </html>
