@@ -15,8 +15,9 @@
 (function () {
   'use strict';
 
-  // Off for now (shop's choice, 2026-12-18): the Wise tab shows "Coming soon" and every bill starts on
-  // the QR tab. Set to true to show the bank details and let English shoppers start on Wise.
+  // Default for pages that do not say otherwise. Off for now (shop's choice, 2026-12-18): the Wise tab
+  // shows "Coming soon" and every bill starts on the QR tab. A page can pass mount({ enabled: true })
+  // to show the bank details (bill.html does, so the shop can test Wise through admin payment links).
   var WISE_ENABLED = false;
 
   // Shop bank account (Krungsri). Wise asks for the recipient address in separate fields.
@@ -59,7 +60,7 @@
     + '.vwp-soon-title{font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px}'
     + '.vwp-send-note{font-size:12.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin-top:6px;line-height:1.5;text-align:center;font-weight:600}';
 
-  var state = { mounted: false, orderId: '', amount: 0, mode: 'qr', opts: null, hidden: [], instructionQr: '' };
+  var state = { enabled: WISE_ENABLED, mounted: false, orderId: '', amount: 0, mode: 'qr', opts: null, hidden: [], instructionQr: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -99,7 +100,7 @@
   function render() {
     var box = document.getElementById('vwp-box');
     if (!box) return;
-    if (!WISE_ENABLED) {
+    if (!state.enabled) {
       box.innerHTML = ''
         + '<div class="vwp-soon">'
         + '<div class="vwp-soon-badge">SOON</div>'
@@ -142,13 +143,14 @@
     var box = document.getElementById('vwp-box');
     if (box) box.style.display = qr ? 'none' : 'block';
     var instr = state.opts && state.opts.instruction;
-    if (instr) instr.textContent = qr || !WISE_ENABLED ? (state.instructionQr || TEXT.qrInstruction) : TEXT.wiseInstruction;
+    if (instr) instr.textContent = qr || !state.enabled ? (state.instructionQr || TEXT.qrInstruction) : TEXT.wiseInstruction;
   }
 
   function mount(opts) {
     if (state.mounted || !opts || !opts.anchor) return;
     state.mounted = true;
     state.opts = opts;
+    state.enabled = typeof opts.enabled === 'boolean' ? opts.enabled : WISE_ENABLED;
     state.hidden = (opts.hide || []).filter(Boolean);
     state.instructionQr = opts.instruction ? opts.instruction.textContent : '';
 
@@ -160,7 +162,7 @@
     opts.anchor.insertAdjacentHTML('beforebegin',
       '<div class="vwp-tabs" id="vwp-tabs" role="tablist">'
       + '<button type="button" class="vwp-tab active" data-mode="qr" role="tab">Scan QR<small>Thai bank apps</small></button>'
-      + '<button type="button" class="vwp-tab" data-mode="wise" role="tab">Wise / Revolut<small>' + (WISE_ENABLED ? 'Foreign cards &amp; apps' : 'Coming soon') + '</small></button>'
+      + '<button type="button" class="vwp-tab" data-mode="wise" role="tab">Wise / Revolut<small>' + (state.enabled ? 'Foreign cards &amp; apps' : 'Coming soon') + '</small></button>'
       + '</div>');
     opts.anchor.insertAdjacentHTML('afterend', '<div class="vwp-box" id="vwp-box"></div>');
 
@@ -184,7 +186,7 @@
     if (info && info.amount != null) state.amount = Number(info.amount) || 0;
     render();
     if (newOrder) {
-      var start = WISE_ENABLED && state.opts.defaultMode ? state.opts.defaultMode() : 'qr';
+      var start = state.enabled && state.opts.defaultMode ? state.opts.defaultMode() : 'qr';
       setMode(start);
     } else {
       setMode(state.mode);

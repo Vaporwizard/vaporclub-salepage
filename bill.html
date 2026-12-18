@@ -622,6 +622,8 @@
                 const qrSaveBtn = document.getElementById('btn-download-qr');
                 VaporWisePay.mount({
                     anchor: qrCardEl,
+                    // On for admin payment links only (the shop tests Wise here); the cart still shows "soon"
+                    enabled: true,
                     hide: [qrCardEl, qrSaveBtn, qrSaveBtn && qrSaveBtn.nextElementSibling, document.getElementById('live-check-box')],
                     instruction: document.querySelector('#checkout-view .amount-instruction'),
                     // Bill links are sent from one of several LINE OAs: the page tells the customer to reply in that chat
