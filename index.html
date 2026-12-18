@@ -6,6 +6,7 @@
 </script>
   <!-- Storefront language (TH / EN): English dictionary + engine. Thai stays the source text everywhere. -->
   <script src="/assets/i18n-en.js?v=20261130"></script>
+  <script src="/assets/wise-pay.js?v=20261218" defer></script>
   <script>
   /* ========================================================
      STOREFRONT LANGUAGE (TH / EN)
@@ -15334,6 +15335,21 @@
             colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.M
         });
+
+        // Wise / Revolut tab for foreign customers (the QR tab keeps the QR and slip check unchanged)
+        if (window.VaporWisePay) {
+            const paySheetEl = document.getElementById('sheet-payment');
+            const qrCardEl = paySheetEl.querySelector('.qr-card');
+            const qrSaveBtn = document.getElementById('btn-download-qr');
+            VaporWisePay.mount({
+                anchor: qrCardEl,
+                hide: [qrCardEl, qrSaveBtn, qrSaveBtn && qrSaveBtn.nextElementSibling, document.getElementById('live-check-box')],
+                instruction: paySheetEl.querySelector('.amount-instruction'),
+                contact: contactAdminLine,
+                defaultMode: () => (document.documentElement.lang === 'en' ? 'wise' : 'qr')
+            });
+            VaporWisePay.update({ orderId: order.id, amount: totalAmount });
+        }
 
         closeAllSheets();
         document.getElementById('backdrop').classList.add('open');

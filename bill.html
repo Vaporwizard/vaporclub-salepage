@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Bill & Payment - Vapor Flagship Store</title>
+    <script src="/assets/wise-pay.js?v=20261218"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -613,6 +614,25 @@
             document.getElementById('total-amount').textContent = '฿' + (order.total || 0).toLocaleString() + '.00';
             if (qrDataUrl) {
                 document.getElementById('qr-image').src = qrDataUrl;
+            }
+
+            // Wise / Revolut tab for foreign customers (the QR tab keeps the QR and slip check unchanged)
+            if (window.VaporWisePay) {
+                const qrCardEl = document.querySelector('#checkout-view .qr-card');
+                const qrSaveBtn = document.getElementById('btn-download-qr');
+                VaporWisePay.mount({
+                    anchor: qrCardEl,
+                    hide: [qrCardEl, qrSaveBtn, qrSaveBtn && qrSaveBtn.nextElementSibling, document.getElementById('live-check-box')],
+                    instruction: document.querySelector('#checkout-view .amount-instruction'),
+                    // Bill links are sent from one of several LINE OAs: the page tells the customer to reply in that chat
+                    contact: null,
+                    defaultMode: () => {
+                        let lang = '';
+                        try { lang = localStorage.getItem('vapor_language') || localStorage.getItem('vapor_lang') || ''; } catch (e) {}
+                        return lang === 'en' ? 'wise' : 'qr';
+                    }
+                });
+                VaporWisePay.update({ orderId: order.id || currentOrderId, amount: order.total || 0 });
             }
 
             const itemsContainer = document.getElementById('items-list');
