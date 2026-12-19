@@ -16970,7 +16970,8 @@
        ======================================================== */
     const AGE_VERIFIED_KEY = 'vapor_age_verified_20';
     const AGE_DENIED_KEY = 'vapor_age_denied';
-    const AGE_DENIAL_MEMORY_MS = 24 * 60 * 60 * 1000;
+    // 1 minute: stops an instant "no" then "yes", but a customer who tapped "under 20" by mistake can retry soon
+    const AGE_DENIAL_MEMORY_MS = 60 * 1000;
 
     // true once the visitor confirmed 20+ (the old 21+ confirmation also counts)
     function isAgeVerified() {
