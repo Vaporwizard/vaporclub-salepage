@@ -284,6 +284,8 @@
     .idbox { margin: 16px 0 12px; background: #000; border: 1px dashed var(--stroke); border-radius: 12px; padding: 12px; font-size: 20px; font-weight: 700; }
     .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 13px; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
     .btn.green { background: var(--wc); color: #fff; }
+    a.btn { text-align: center; text-decoration: none; box-sizing: border-box; margin-top: 14px; }
+    .sheet .btn[hidden] { display: none; }
     .btn.ghost { background: transparent; color: var(--muted); margin-top: 6px; }
   </style>
   <script>
@@ -429,10 +431,11 @@
   <div class="sheet-bg" id="wcSheet">
     <div class="sheet">
       <h3>WeChat</h3>
-      <p><span data-l="th">เปิด WeChat &gt; เพิ่มเพื่อน แล้ววาง ID นี้</span><span data-l="en">Open WeChat &gt; Add Contacts, then paste this ID</span><span data-l="zh">打开微信 &gt; 添加朋友，粘贴此微信号</span><span data-l="ko">WeChat &gt; 친구 추가에서 이 ID를 붙여넣으세요</span></p>
+      <p><span data-l="th">สแกน QR ด้วย WeChat เพื่อเพิ่มเพื่อน หรือกดปุ่มเปิดใน WeChat</span><span data-l="en">Scan the QR with WeChat to add us, or tap Open in WeChat</span><span data-l="zh">用微信扫一扫添加好友，或点击“在微信中打开”</span><span data-l="ko">WeChat으로 QR을 스캔해 친구 추가하거나 WeChat에서 열기를 누르세요</span></p>
       <img class="qr" id="wcQr" alt="WeChat QR" hidden />
-      <div class="idbox" id="wcId"></div>
-      <button class="btn green" id="wcCopy" type="button">Copy ID</button>
+      <div class="idbox" id="wcId" hidden></div>
+      <a class="btn green" id="wcLink" href="#" rel="noopener" hidden><span data-l="th">เปิดใน WeChat</span><span data-l="en">Open in WeChat</span><span data-l="zh">在微信中打开</span><span data-l="ko">WeChat에서 열기</span></a>
+      <button class="btn ghost" id="wcCopy" type="button" hidden>Copy ID</button>
       <button class="btn ghost" id="wcClose" type="button">Close</button>
     </div>
   </div>
@@ -446,10 +449,11 @@
 
   <script>
     // ===== WhatsApp / WeChat: fill these in. Empty = tile hidden. =====
-    var WHATSAPP = "";          // international format, digits only, e.g. "66812345678"
+    var WHATSAPP = "66917749019";        // international format, digits only, e.g. "66812345678"
     var WHATSAPP_TEXT = "Hi Vapor Club";
-    var WECHAT_ID = "";
-    var WECHAT_QR = "";         // optional, e.g. "/assets/wechat_qr.png"
+    var WECHAT_ID = "";         // optional WeChat ID (shown with a Copy button)
+    var WECHAT_LINK = "https://u.wechat.com/kAZ79nGVByB2SaRzpaPSyR4?s=4"; // add-friend link from the shop QR
+    var WECHAT_QR = "/assets/wechat_qr.png?v=1";
     // ===================================================================
 
     var root = document.documentElement;
@@ -463,17 +467,21 @@
     });
     setLang(root.getAttribute("data-lang") || "th");
 
-    if (WHATSAPP || WECHAT_ID) document.getElementById("intl").hidden = false;
+    if (WHATSAPP || WECHAT_ID || WECHAT_LINK) document.getElementById("intl").hidden = false;
     if (WHATSAPP) {
       var n = String(WHATSAPP).replace(/\D/g, "");
       var wa = document.getElementById("waLink");
       wa.href = "https://wa.me/" + n + "?text=" + encodeURIComponent(WHATSAPP_TEXT);
       wa.hidden = false;
     }
-    if (WECHAT_ID) {
+    if (WECHAT_ID || WECHAT_LINK) {
       var sheet = document.getElementById("wcSheet"), open = document.getElementById("wcOpen");
-      document.getElementById("wcId").textContent = WECHAT_ID;
       if (WECHAT_QR) { var q = document.getElementById("wcQr"); q.src = WECHAT_QR; q.hidden = false; }
+      if (WECHAT_LINK) { var wl = document.getElementById("wcLink"); wl.href = WECHAT_LINK; wl.hidden = false; }
+      if (WECHAT_ID) {
+        var idb = document.getElementById("wcId"); idb.textContent = WECHAT_ID; idb.hidden = false;
+        document.getElementById("wcCopy").hidden = false;
+      }
       open.hidden = false;
       open.addEventListener("click", function () { sheet.classList.add("open"); });
       document.getElementById("wcClose").addEventListener("click", function () { sheet.classList.remove("open"); });
