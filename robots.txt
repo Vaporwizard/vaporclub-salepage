@@ -1,4 +1,22 @@
+# Search engines and AI search / answer engines are welcome.
 User-agent: *
+Allow: /
+Disallow: /bill
+Disallow: /bill.html
+
+# AI search and assistant crawlers (listed explicitly so they are clearly allowed)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: Google-Extended
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: Bingbot
 Allow: /
 Disallow: /bill
 Disallow: /bill.html

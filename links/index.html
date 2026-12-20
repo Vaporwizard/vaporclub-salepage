@@ -39,6 +39,70 @@
     "sameAs": ["https://line.me/R/ti/p/@257vljxf", "https://line.me/R/ti/p/@361zkkun", "https://line.me/R/ti/p/@903aykgr"]
   }
   </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "ร้านพอตเชียงใหม่ ส่งด่วนไหม / Do you deliver vapes in Chiang Mai?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ส่งด่วนในเมืองเชียงใหม่ภายใน 1-3 ชั่วโมง สั่งทางไลน์ / Yes, within Chiang Mai city in 1-3 hours. Order on LINE."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "มีพอตราคาส่งไหม / Do you sell wholesale?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "มีราคาส่งสำหรับร้านค้าและสั่งจำนวนมาก ทักไลน์ @361zkkun / Yes, wholesale prices for shops and bulk orders via LINE @361zkkun."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "ชาวต่างชาติจ่ายเงินยังไง / How can foreigners pay?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "สแกน QR ร้านด้วยแอปจาก จีน (Alipay, WeChat Pay) เกาหลีใต้ ฮ่องกง มาเลเซีย สิงคโปร์ อินโดนีเซีย เวียดนาม ลาว ไม่รับบัตรเครดิต / Scan the shop QR with an app from China (Alipay, WeChat Pay), South Korea, Hong Kong, Malaysia, Singapore, Indonesia, Vietnam or Laos. No credit cards."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "เช็คสถานะพัสดุเองได้ไหม / Can I track my order?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ได้ ตลอด 24 ชม. ที่ https://vaporclub-th.shop/self-tracking / Yes, 24/7 at https://vaporclub-th.shop/self-tracking"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "สินค้าแท้ไหม / Are products authentic?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ของแท้ 100% ขายเฉพาะผู้มีอายุ 20 ปีขึ้นไป / 100% authentic. Adults 20+ only."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "รับเงินสดไหม / Do you accept cash?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ไม่รับเงินสด เนื่องจากข้อจำกัดทางกฎหมาย ชำระผ่าน QR เท่านั้น / No. Because of legal restrictions we cannot accept cash. QR payment only."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "จ่ายเงินกับคนส่งได้ไหม / Can I pay the delivery rider?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ไม่ได้ เราส่งผ่าน Grab ไรเดอร์ไม่สามารถเก็บเงินแล้วนำกลับมาส่งให้ร้านได้ กรุณาชำระผ่าน QR ก่อนจัดส่ง / No. We deliver with Grab and riders cannot collect money for us. Please pay by QR before delivery."
+      }
+    }
+  ]
+}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
@@ -202,6 +266,14 @@
     .bm.bakong { background: #c8102e; color: #fff; } .bm.gcash { background: #007dfe; color: #fff; }
     .bm.pp { color: #113566; } .bm.visa { color: #1a1f71; font-style: italic; } .bm.mc { color: #eb001b; }
 
+    /* FAQ */
+    .faq { background: var(--panel); border: 1px solid var(--stroke); border-radius: 18px; overflow: hidden; }
+    .faq details + details { border-top: 1px solid var(--stroke); }
+    .faq summary { cursor: pointer; padding: 13px 14px; font-weight: 600; font-size: 14px; list-style: none; position: relative; padding-right: 34px; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; position: absolute; right: 14px; top: 11px; color: var(--muted); font-size: 18px; }
+    .faq details[open] summary::after { content: "\2212"; }
+    .faq p { padding: 0 14px 14px; color: var(--muted); font-size: 13px; line-height: 1.65; }
     .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
     .sheet-bg.open { display: flex; }
     .sheet { background: var(--panel); border: 1px solid var(--stroke); border-bottom: 0; border-radius: 22px 22px 0 0; width: 100%; max-width: 460px; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); text-align: center; }
@@ -324,6 +396,18 @@
           <div class="lg"><div class="lgi"><img src="/assets/pay/promptpay.png" alt="PromptPay" loading="lazy" /></div><div class="lgc"><span data-l="th">ไทย</span><span data-l="en">Thailand</span><span data-l="zh">泰国</span><span data-l="ko">태국</span></div></div>
         </div>
       </div>
+    </div>
+
+    <!-- FAQ: plain answers that search engines and AI assistants can quote -->
+    <h2 class="label"><span data-l="th">คำถามที่พบบ่อย</span><span data-l="en">FAQ</span><span data-l="zh">常见问题</span><span data-l="ko">자주 묻는 질문</span></h2>
+    <div class="faq">
+      <details><summary><span data-l="th">ร้านพอตเชียงใหม่ ส่งด่วนไหม ใช้เวลากี่ชั่วโมง</span><span data-l="en">Do you deliver vapes in Chiang Mai? How fast?</span><span data-l="zh">清迈电子烟可以送货吗？多久送到？</span><span data-l="ko">치앙마이에서 전자담배 배달되나요? 얼마나 걸리나요?</span></summary><p><span data-l="th">ส่งด่วนในเมืองเชียงใหม่ภายใน 1-3 ชั่วโมง ทักไลน์ MOOOD.CNX หรือแอดมินสั่งได้เลย</span><span data-l="en">Yes. We deliver within Chiang Mai city in 1-3 hours. Order on LINE (MOOOD@CNX or our admins).</span><span data-l="zh">可以，清迈市区 1-3 小时送达。请通过 LINE 下单。</span><span data-l="ko">네, 치앙마이 시내 1-3시간 내 배달합니다. LINE으로 주문하세요.</span></p></details>
+      <details><summary><span data-l="th">มีพอตราคาส่งไหม</span><span data-l="en">Do you sell wholesale?</span><span data-l="zh">有批发价吗？</span><span data-l="ko">도매 가격이 있나요?</span></summary><p><span data-l="th">มีราคาส่งสำหรับร้านค้าและลูกค้าที่สั่งจำนวนมาก ทักแอดมินซัพพอต 1 (Vapor Plus) เพื่อขอราคา</span><span data-l="en">Yes, wholesale prices for shops and bulk orders. Message Admin support 1 (Vapor Plus) on LINE.</span><span data-l="zh">有，店铺和大量订购可享批发价。请在 LINE 联系客服 1 (Vapor Plus)。</span><span data-l="ko">네, 매장 및 대량 주문 도매가가 있습니다. LINE 관리자 지원 1 (Vapor Plus)로 문의하세요.</span></p></details>
+      <details><summary><span data-l="th">ชาวต่างชาติจ่ายเงินยังไง</span><span data-l="en">How can foreigners pay?</span><span data-l="zh">外国客户怎么付款？</span><span data-l="ko">외국인은 어떻게 결제하나요?</span></summary><p><span data-l="th">สแกน QR ของร้านด้วยแอปจากประเทศของคุณ รองรับ จีน (Alipay, WeChat Pay) เกาหลีใต้ ฮ่องกง มาเลเซีย สิงคโปร์ อินโดนีเซีย เวียดนาม ลาว ทักแอดมินเพื่อขอ QR ไม่รับบัตรเครดิต</span><span data-l="en">Scan our shop QR with your home app: China (Alipay, WeChat Pay), South Korea, Hong Kong, Malaysia, Singapore, Indonesia, Vietnam, Laos. Ask an admin for the QR. Credit cards are not accepted.</span><span data-l="zh">用本国 App 扫描店铺二维码：中国（支付宝、微信支付）、韩国、香港、马来西亚、新加坡、印尼、越南、老挝。请向客服索取二维码。不接受信用卡。</span><span data-l="ko">본국 앱으로 매장 QR을 스캔하세요: 중국(Alipay, WeChat Pay), 한국, 홍콩, 말레이시아, 싱가포르, 인도네시아, 베트남, 라오스. QR은 관리자에게 요청하세요. 신용카드는 받지 않습니다.</span></p></details>
+      <details><summary><span data-l="th">เช็คสถานะพัสดุเองได้ไหม</span><span data-l="en">Can I track my order myself?</span><span data-l="zh">可以自己查询订单吗？</span><span data-l="ko">주문을 직접 조회할 수 있나요?</span></summary><p><span data-l="th">ได้ ตลอด 24 ชั่วโมง ที่หน้า vaporclub-th.shop/self-tracking</span><span data-l="en">Yes, 24/7 at vaporclub-th.shop/self-tracking.</span><span data-l="zh">可以，24 小时在 vaporclub-th.shop/self-tracking 查询。</span><span data-l="ko">네, vaporclub-th.shop/self-tracking 에서 24시간 조회 가능합니다.</span></p></details>
+      <details><summary><span data-l="th">สินค้าแท้ไหม</span><span data-l="en">Are your products authentic?</span><span data-l="zh">商品是正品吗？</span><span data-l="ko">정품인가요?</span></summary><p><span data-l="th">ของแท้ 100% ทุกชิ้น มีแอดมินดูแลหลังการขาย ขายเฉพาะผู้มีอายุ 20 ปีขึ้นไป</span><span data-l="en">100% authentic, with admin after-sales support. Adults 20+ only.</span><span data-l="zh">100% 正品，有售后客服。仅售 20 岁以上成年人。</span><span data-l="ko">100% 정품이며 관리자 A/S가 있습니다. 20세 이상만 구매 가능합니다.</span></p></details>
+      <details><summary><span data-l="th">รับเงินสดไหม</span><span data-l="en">Do you accept cash?</span><span data-l="zh">可以付现金吗？</span><span data-l="ko">현금 결제가 되나요?</span></summary><p><span data-l="th">ไม่รับเงินสด เนื่องจากข้อจำกัดทางกฎหมาย ชำระผ่านการสแกน QR เท่านั้น</span><span data-l="en">No. Because of legal restrictions we cannot accept cash. Payment is by QR scan only.</span><span data-l="zh">不收现金。由于法律限制，仅支持扫码付款。</span><span data-l="ko">아니요. 법적 제한으로 현금은 받지 않으며 QR 결제만 가능합니다.</span></p></details>
+      <details><summary><span data-l="th">จ่ายเงินกับคนส่งได้ไหม</span><span data-l="en">Can I pay the delivery rider?</span><span data-l="zh">可以付款给配送员吗？</span><span data-l="ko">배달 기사에게 결제할 수 있나요?</span></summary><p><span data-l="th">ไม่ได้ เราส่งสินค้าผ่าน Grab ซึ่งไรเดอร์ไม่สามารถเก็บเงินแล้วนำกลับมาส่งให้ร้านได้ กรุณาชำระผ่าน QR ก่อนจัดส่ง</span><span data-l="en">No. We deliver with Grab, and Grab riders cannot collect money and bring it back to us. Please pay by QR before delivery.</span><span data-l="zh">不可以。我们通过 Grab 配送，骑手无法代收货款并转交给店铺。请在发货前扫码付款。</span><span data-l="ko">아니요. Grab으로 배달하며 기사가 대금을 받아 매장에 전달할 수 없습니다. 배송 전에 QR로 결제해 주세요.</span></p></details>
     </div>
 
     <div class="minor">
