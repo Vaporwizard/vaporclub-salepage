@@ -5,7 +5,7 @@
   window.API_BASE = "https://vapro-ai-admin.onrender.com";
 </script>
   <!-- Storefront language (TH / EN): English dictionary + engine. Thai stays the source text everywhere. -->
-  <script src="/assets/i18n-en.js?v=20261225"></script>
+  <script src="/assets/i18n-en.js?v=20261225b"></script>
   <script src="/assets/wise-pay.js?v=20261218" defer></script>
   <script>
   /* ========================================================
@@ -2373,6 +2373,11 @@
         .modal-backdrop-overlay.open {
             display: block;
             opacity: 1;
+        }
+        /* The map covers nearly the whole screen: blurring what is behind it only slows the phone down */
+        .modal-backdrop-overlay.no-blur {
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
         }
         .bottom-sheet {
             position: fixed;
@@ -5110,12 +5115,13 @@
         <div id="map-place-picker" style="margin:10px 0 12px;">
             <div style="font-size:15px; font-weight:900; color:#ffffff;"><span>ส่งที่ไหน? แตะเลือกชื่อสถานที่</span> <span style="color:#ff6b00;">*</span></div>
             <div id="map-place-options" class="place-opt-grid" style="margin-top:8px;"></div>
-            <input type="text" id="pin-place-name-input" class="form-text-input" maxlength="60" aria-label="ชื่อสถานที่" placeholder="ชื่อหมู่บ้าน ซอย หรือชื่อที่พัก" style="display:none; margin-top:8px; height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+            <input type="text" id="pin-place-name-input" oninput="showUnitStar()" class="form-text-input" maxlength="60" aria-label="ชื่อสถานที่" placeholder="ชื่อหมู่บ้าน ซอย หรือชื่อที่พัก" style="display:none; margin-top:8px; height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
         </div>
         <div>
             <div id="pin-address-detail-input-wrap" style="display:block;">
-                <label for="pin-address-detail-input" style="display:block; font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px;">บ้านเลขที่ / เลขห้อง <span style="color:#ff6b00;">*</span></label>
-                <input type="text" id="pin-address-detail-input" class="form-text-input" placeholder="เช่น 99/12 ซอย 3 หรือ ชั้น 5 ห้อง 502" style="height:40px; font-size:12.5px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+                <label for="pin-address-detail-input" style="display:block; font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px;"><span>เลขที่บ้าน</span> <span id="pin-unit-star" style="color:#ff6b00;">*</span></label>
+                <input type="text" id="pin-address-detail-input" class="form-text-input" placeholder="เช่น 99/12 ซอย 3" style="height:40px; font-size:12.5px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+                <div style="font-size:12px; color:#cbd5e1; line-height:1.45; margin-top:5px;">หอพัก คอนโด โรงแรม ใส่แค่ชื่อที่พักก็พอ ช่องนี้เว้นว่างหรือใส่ * ได้</div>
             </div>
         </div>
         <div style="margin-top:14px; font-size:14px; font-weight:900; color:#ffffff;">ตำแหน่งหมุด</div>
@@ -5153,10 +5159,11 @@
         
         <div id="edit-address-detail-input-wrap" style="display:block; margin-top:12px;">
             <label for="edit-address-place" style="font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px; display:block;"><span>ชื่อสถานที่</span> <span style="color:#ff6b00;">*</span></label>
-            <input type="text" id="edit-address-place" class="form-text-input" placeholder="เช่น My Hip Condo 3" required style="height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+            <input type="text" id="edit-address-place" oninput="showUnitStar()" class="form-text-input" placeholder="เช่น My Hip Condo 3" required style="height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
             <div style="font-size:12px; color:#cbd5e1; line-height:1.45; margin:5px 0 12px;">ถ้าเป็นบ้าน ใส่ชื่อหมู่บ้านหรือซอยแทนได้</div>
-            <label for="edit-address-detail" style="font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px; display:block;"><span>บ้านเลขที่ / เลขห้อง</span> <span style="color:#ff6b00;">*</span></label>
-            <input type="text" id="edit-address-detail" class="form-text-input" placeholder="เช่น 99/12 ซอย 3 หรือ ชั้น 5 ห้อง 502" required style="height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+            <label for="edit-address-detail" style="font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px; display:block;"><span>เลขที่บ้าน</span> <span id="edit-unit-star" style="color:#ff6b00;">*</span></label>
+            <input type="text" id="edit-address-detail" class="form-text-input" placeholder="เช่น 99/12 ซอย 3" style="height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+            <div style="font-size:12px; color:#cbd5e1; line-height:1.45; margin-top:5px;">หอพัก คอนโด โรงแรม ใส่แค่ชื่อที่พักก็พอ ช่องนี้เว้นว่างหรือใส่ * ได้</div>
         </div>
     </div>
 
@@ -5184,7 +5191,7 @@
     <!-- Note to Rider Textarea -->
     <div class="form-group-wrap">
         <label class="form-label-title">ระบุโน้ตถึงไรเดอร์ / ระบุเวลาส่ง*</label>
-        <textarea id="edit-address-note" class="form-text-input" style="height:76px; padding:8px 12px; resize:none; font-size:12px;" placeholder="เช่น วางไว้หน้าห้อง / ส่งเวลา 19:30 น. (หากต้องการระบุเวลาส่งให้แจ้งในหมายเหตุไรเดอร์เลย)"></textarea>
+        <textarea id="edit-address-note" class="form-text-input" style="height:76px; padding:8px 12px; resize:none; font-size:12px;" placeholder="เช่น ฝากไว้ที่ล็อบบี้ / ส่งเวลา 19:30 น. (หากต้องการระบุเวลาส่งให้แจ้งในหมายเหตุไรเดอร์เลย)"></textarea>
         <div style="font-size:11px; color:#ff6b00; margin-top:4px; font-weight:700;">หากต้องการระบุเวลาส่ง หรือนัดเวลาล่วงหน้า กรุณาแจ้งในหมายเหตุไรเดอร์ได้เลย</div>
     </div>
 
@@ -9770,6 +9777,7 @@
     let currentPlaceName = '';          // OSM label of the pin: shown on the map, never merged into the typed address
     let currentPlaceNameCoords = null;  // the pin that label belongs to
     let reverseGeocodeSeq = 0;
+    let reverseGeocodeTimer = null;
 
     function isValidPin(c) {
         return !!c && Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lng)) && Number(c.lat) > 10 && Number(c.lng) > 90;
@@ -12926,7 +12934,7 @@
         if (handNoteEl) {
             handNoteEl.textContent = (currentSavedAddress && currentSavedAddress.note) 
                 ? currentSavedAddress.note 
-                : 'ระบุโน้ตถึงไรเดอร์ (เช่น เลขห้อง/ชั้น/จุดวาง)';
+                : 'ระบุโน้ตถึงไรเดอร์ (เช่น จุดวาง หรือฝากไว้ที่ล็อบบี้)';
         }
         if (priceEl) priceEl.textContent = `฿${expressFee}`;
     }
@@ -12975,6 +12983,21 @@
         }
     }
 
+    const GPS_ZOOM = 16; // a little wider than for a chosen place, GPS can be some houses off
+    // Puts the pin on the GPS position. Several lookups run when the map opens: the same spot again changes nothing
+    function movePinToGps(lat, lng) {
+        const again = currentPinSource === 'gps' && getGeoDistanceMeters(currentPinnedCoords.lat, currentPinnedCoords.lng, lat, lng) < 5;
+        currentPinSource = 'gps';
+        const onMap = mapInstance && document.getElementById('sheet-map').classList.contains('open');
+        const center = onMap ? mapInstance.getCenter() : null;
+        if (center && getGeoDistanceMeters(center.lat, center.lng, lat, lng) >= 5) {
+            mapInstance.setView([lat, lng], GPS_ZOOM, { animate: false }); // its moveend updates the pin
+            return;
+        }
+        currentPinnedCoords = { lat, lng };
+        if (!again) onCenterPinMoved(lat, lng);
+    }
+
     function startLiveLocationTracking() {
         if (!navigator.geolocation) return;
 
@@ -12983,14 +13006,7 @@
                 const lat = pos.coords.latitude;
                 const lng = pos.coords.longitude;
                 updateUserLiveDot(lat, lng);
-                if (gpsMayMovePin()) {
-                    if (mapInstance) {
-                        mapInstance.setView([lat, lng], 16);
-                    }
-                    currentPinnedCoords = { lat, lng };
-                    currentPinSource = 'gps';
-                    onCenterPinMoved(lat, lng);
-                }
+                if (gpsMayMovePin()) movePinToGps(lat, lng);
             },
             (err) => {
                 console.warn('GPS initial lookup notice:', err);
@@ -13238,6 +13254,7 @@
         const input = document.getElementById('pin-place-name-input');
         if (!box) return;
         if (input) input.style.display = placeIsOther && state !== 'nopin' ? 'block' : 'none';
+        showUnitStar();
         if (state === 'nopin') {
             box.innerHTML = `<div style="grid-column:1 / -1; background:#1c202d; border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:12px 14px;">
                 <div style="font-size:14px; font-weight:800; color:#ffffff;">${gpsFailed ? 'ยังหาตำแหน่งของคุณไม่เจอ ไม่เป็นไร' : 'เริ่มจากบอกเราว่าส่งที่ไหน'}</div>
@@ -13284,9 +13301,30 @@
         }
     }
 
-    /* ---- A rider address needs both the name of the place and the house or room number ---- */
-    // Where people wait downstairs or at the counter: "ล็อบบี้" will do instead of a number
-    const NO_NUMBER_TYPES = ['hotel', 'restaurant', 'cafe', 'coworking'];
+    /* ---- A rider address needs the name of the place, and for a private house its number.
+       Room numbers are private and never asked for: at a dorm, condo or hotel the name is enough ---- */
+    const NAME_IS_ENOUGH_TYPES = ['hotel', 'apartment', 'dorm', 'condo', 'restaurant', 'cafe', 'coworking'];
+    const VILLAGE_NAME_RE = /หมู่บ้าน|\bvillage\b/i;
+    const BUILDING_NAME_RE = /คอนโด|\bcondo|หอพัก|^หอ(?!ม)|อพาร์ท|อพาร์ต|อพาท|\bapartment|แมนชั่น|\bmansion|โรงแรม|\bhotel|โฮสเทล|\bhostel|เกสต์?เฮ้?าส์|guest\s?house|รีสอร์[ทต]|\bresort|เรสซิเดน|\bresidence|\bdorm/i;
+
+    function houseNumberNeeded(place, type) {
+        if (type) return !NAME_IS_ENOUGH_TYPES.includes(type);
+        return VILLAGE_NAME_RE.test(place) || !BUILDING_NAME_RE.test(place);
+    }
+
+    // "99/12 หมู่บ้าน ..." : house number first, then the place; "*" means "none" and is not part of the address
+    function joinAddressParts(unit, place) {
+        return [unit === '*' ? '' : unit, unit.includes(place) ? '' : place].filter(Boolean).join(' ');
+    }
+
+    // The star next to "เลขที่บ้าน" shows only where the number has to be filled in
+    function showUnitStar() {
+        const show = (id, needed) => { const el = document.getElementById(id); if (el) el.style.display = needed ? 'inline' : 'none'; };
+        show('pin-unit-star', houseNumberNeeded(chosenPlaceName(), selectedPlace ? selectedPlace.type : ''));
+        const place = document.getElementById('edit-address-place');
+        const name = place ? place.value.trim() : '';
+        show('edit-unit-star', houseNumberNeeded(name, currentSavedAddress && currentSavedAddress.placeName === name ? currentSavedAddress.placeType : ''));
+    }
 
     // Addresses saved as one text: "99/12 หมู่บ้าน ...", "คอนโด A ชั้น 5 ห้อง 502"
     function splitAddressText(text) {
@@ -13312,9 +13350,10 @@
         if (isSchoolName(place)) return { field: 'place', msg: SCHOOL_BLOCKED_MSG };
         if (isSchoolName(unit)) return { field: 'unit', msg: SCHOOL_BLOCKED_MSG };
         if (!/[A-Za-z\u0E00-\u0E7F]{2}/.test(place) && !/\p{L}{2}/u.test(place)) return { field: 'place', msg: 'ใส่ชื่อสถานที่ก่อนนะ ถ้าเป็นบ้าน ใส่ชื่อหมู่บ้านหรือซอยได้' };
-        if (!unit) return { field: 'unit', msg: 'ใส่บ้านเลขที่หรือเลขห้องก่อนนะ ไรเดอร์จะได้ไปถูกที่' };
-        if (!/[0-9\u0E50-\u0E59]/.test(unit) && !NO_NUMBER_TYPES.includes(type)) return { field: 'unit', msg: 'ขอเป็นเลขบ้านหรือเลขห้องนะ เช่น 99/12 หรือ ห้อง 502' };
-        return null;
+        if (!houseNumberNeeded(place, type) || /[0-9\u0E50-\u0E59]/.test(unit)) return null;
+        const inVillage = type === 'village' || VILLAGE_NAME_RE.test(place);
+        if (unit === '*' && !inVillage) return null; // a dorm or hotel whose name does not say so
+        return { field: 'unit', msg: inVillage ? 'ใส่เลขที่บ้านก่อนนะ เช่น 99/12 ไรเดอร์จะได้ไปถูกหลัง' : 'ใส่เลขที่บ้านก่อนนะ เช่น 99/12 ถ้าเป็นหอพัก คอนโด หรือโรงแรม ใส่ * ได้' };
     }
 
     function markMissingField(id) {
@@ -13336,7 +13375,7 @@
         return true;
     }
 
-    // The room number of the last address does not belong to another building
+    // The number of the last address does not belong to another building
     function dropOldUnit(placeName) {
         const input = document.getElementById('pin-address-detail-input');
         const old = currentSavedAddress;
@@ -13370,7 +13409,30 @@
     const MAPLIBRE_URL = 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl'; // 5.x misplaces Thai vowels and tone marks
     const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>';
 
+    // Fetched once; a failed try is forgotten so the next map can try again
+    let vectorMapLibrary = null;
+    let basemapStyle = null;
     function loadVectorMapLibrary() {
+        if (!vectorMapLibrary) vectorMapLibrary = fetchVectorMapLibrary().catch(e => { vectorMapLibrary = null; throw e; });
+        return vectorMapLibrary;
+    }
+    function loadBasemapStyle() {
+        if (!basemapStyle) {
+            basemapStyle = fetch(BASEMAP_STYLE_URL).then(r => (r.ok ? r.json() : Promise.reject(new Error('style ' + r.status))))
+                .catch(e => { basemapStyle = null; throw e; });
+        }
+        return basemapStyle;
+    }
+    // While the customer is still choosing products, so the map does not have to wait for these when it opens
+    function warmUpMap() {
+        const net = navigator.connection || {};
+        if (net.saveData || /2g/.test(net.effectiveType || '')) return;
+        loadVectorMapLibrary().catch(() => {});
+        loadBasemapStyle().catch(() => {});
+    }
+    window.addEventListener('load', () => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(warmUpMap, { timeout: 4000 }) : warmUpMap()), 3500));
+
+    function fetchVectorMapLibrary() {
         const css = document.createElement('link');
         css.rel = 'stylesheet';
         css.href = MAPLIBRE_URL + '.css';
@@ -13394,13 +13456,17 @@
         : ['get', 'name']);
     const mapNameLayers = ['homes'];
 
-    // Flat map: no hills, no "Thai + English" double labels
-    function simplifyBasemapStyle(style) {
-        const hills = Object.keys(style.sources).filter(k => style.sources[k].type === 'raster-dem');
-        style.layers = style.layers.filter(l => !hills.includes(l.source) && !/contour|hillshad/i.test(l.id));
-        hills.forEach(k => { delete style.sources[k]; });
+    // Drawn for hikers and skiers, or only for looks: each kind costs a phone time to prepare and adds nothing to finding a door in town
+    const UNUSED_LAYERS_RE = /contour|hillshad|naturalearth|rocks|bathymetry|ocean|lagoon|mountain|alpine|aerialway|ferry|peak|extruded|_blur_|shadow|country|disputed|protected|restriction|province|tunnel|hatching|oneway|intermittent|walls/i;
+
+    // Flat map: no hills, no 3D buildings, no "Thai + English" double labels
+    function simplifyBasemapStyle(original) {
+        const style = JSON.parse(JSON.stringify(original));
+        style.layers = style.layers.filter(l => !UNUSED_LAYERS_RE.test(l.id) && (!l.source || style.sources[l.source].type === 'vector'));
+        Object.keys(style.sources).forEach(k => { if (!style.layers.some(l => l.source === k)) delete style.sources[k]; });
         delete style.terrain;
         style.layers.forEach(l => {
+            if (l.type === 'line' && l.paint) delete l.paint['line-blur']; // one more drawing program for an effect nobody sees
             const text = l.layout && l.layout['text-field'];
             if (text && (/name_en/.test(JSON.stringify(text)) || /^road_.*_label$/.test(l.id))) {
                 l.layout['text-field'] = mapNameField();
@@ -13452,11 +13518,24 @@
         let webgl2 = false;
         try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { /* old phone */ }
         if (!webgl2) return usePictures('no WebGL2');
-        Promise.all([loadVectorMapLibrary(), fetch(BASEMAP_STYLE_URL).then(r => (r.ok ? r.json() : Promise.reject(new Error('style ' + r.status))))])
+        Promise.all([loadVectorMapLibrary(), loadBasemapStyle()])
             .then(([, style]) => {
                 if (settled) return;
-                const layer = L.maplibreGL({
+                // While a finger moves the map, the picture already drawn slides along (cheap) and is drawn anew only
+                // now and then; the wider margin covers the edges in between. Drawing in the same step as the shift
+                // keeps the picture from jumping back and forth on slow phones.
+                const SmoothLayer = L.MaplibreGL.extend({
+                    options: { updateInterval: 120, padding: 0.25 },
+                    _update: function (e) {
+                        L.MaplibreGL.prototype._update.call(this, e);
+                        if (this._map && this._glMap && !this._zooming) this._glMap.redraw();
+                    }
+                });
+                const layer = new SmoothLayer({
                     style: simplifyBasemapStyle(style),
+                    // Phones report 3x screens: drawing at 2x looks the same on a map and is less than half the work
+                    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                    fadeDuration: 0,
                     attribution: '<a href="https://www.maptoolkit.com/copyright/" target="_blank" rel="noopener">&copy; Maptoolkit</a> ' + OSM_CREDIT
                 }).addTo(map);
                 const Logo = L.Control.extend({
@@ -13502,7 +13581,7 @@
     function openMapPinningModal(parent = 'cart') {
         mapParentSheet = parent;
         closeAllSheets();
-        document.getElementById('backdrop').classList.add('open');
+        document.getElementById('backdrop').classList.add('open', 'no-blur');
         document.getElementById('sheet-map').classList.add('open');
 
         const confirmBtn = document.getElementById('btn-map-confirm-action');
@@ -13535,9 +13614,10 @@
             const initialTarget = (userRealCoords && gpsMayMovePin())
                 ? [userRealCoords.lat, userRealCoords.lng]
                 : [currentPinnedCoords.lat, currentPinnedCoords.lng];
+            const initialZoom = currentPinSource === 'gps' ? GPS_ZOOM : 17;
 
             if (!mapInstance) {
-                mapInstance = L.map('map-container', { zoomControl: false, maxZoom: 19 }).setView(initialTarget, 17);
+                mapInstance = L.map('map-container', { zoomControl: false, maxZoom: 19 }).setView(initialTarget, initialZoom);
                 L.control.zoom({ position: 'topright' }).addTo(mapInstance);
 
                 addBasemap(mapInstance);
@@ -13557,6 +13637,9 @@
                         lastDragEstTime = now;
                         const center = mapInstance.getCenter();
                         const est = calculateEstimatedDeliveryFee(center.lat, center.lng);
+                        const shown = est.isOutOfZone ? 'out' : est.fee;
+                        if (shown === lastDragShown) return;
+                        lastDragShown = shown;
                         const mapFeeTitle = document.getElementById('map-delivery-fee-title');
                         const mapFeeBadge = document.getElementById('map-delivery-fee-badge');
                         const mapDistTime = document.getElementById('map-delivery-dist-time');
@@ -13575,12 +13658,13 @@
                     currentPinSource = 'map_drag';
                 });
                 mapInstance.on('moveend', function() {
+                    lastDragShown = null;
                     const center = mapInstance.getCenter();
                     onCenterPinMoved(center.lat, center.lng);
                 });
             } else {
                 mapInstance.invalidateSize();
-                mapInstance.setView(initialTarget, 17);
+                mapInstance.setView(initialTarget, initialZoom);
             }
 
             // Show real-time Google Maps style blue dot
@@ -13596,14 +13680,7 @@
                         const lng = pos.coords.longitude;
                         userRealCoords = { lat, lng };
                         updateUserLiveDot(lat, lng);
-                        if (gpsMayMovePin()) {
-                            if (mapInstance) {
-                                mapInstance.flyTo([lat, lng], 16, { animate: true, duration: 0.6 });
-                            }
-                            currentPinnedCoords = { lat, lng };
-                            currentPinSource = 'gps';
-                            onCenterPinMoved(lat, lng);
-                        }
+                        if (gpsMayMovePin()) movePinToGps(lat, lng);
                     },
                     (err) => {
                         console.warn('GPS location request:', err);
@@ -13637,6 +13714,7 @@
     let deliveryCalcSeq = 0;
     let deliveryCalcDebounceTimer = null;
     let lastDragEstTime = 0;
+    let lastDragShown = null; // fee on screen during a drag: written again only when it changes
 
     function calculateEstimatedDeliveryFee(destLat, destLng) {
         const straightMeters = getGeoDistanceMeters(STORE_ORIGIN_COORDS.lat, STORE_ORIGIN_COORDS.lng, destLat, destLng);
@@ -13774,7 +13852,8 @@
         const osmAddress = () => Promise.all(['th', ...(getLanguage() === 'en' ? ['en'] : [])].map(code =>
             fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${code}`).then(r2 => r2.json()).then(d => d && d.display_name)));
 
-        fetch(`${window.API_BASE}/api/selfservice/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${getLanguage()}`)
+        clearTimeout(reverseGeocodeTimer);
+        reverseGeocodeTimer = setTimeout(() => fetch(`${window.API_BASE}/api/selfservice/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${getLanguage()}`)
             .then(r => (r.ok ? r.json() : null))
             .then(data => {
                 if (geoSeq !== reverseGeocodeSeq) return;
@@ -13798,7 +13877,7 @@
                             pinAddrEl.textContent = `พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
                         }
                     });
-            });
+            }), 300);
     }
 
     function locateCurrentGPS() {
@@ -13813,12 +13892,7 @@
                 const lng = pos.coords.longitude;
                 userRealCoords = { lat, lng };
                 updateUserLiveDot(lat, lng);
-                if (mapInstance) {
-                    mapInstance.flyTo([lat, lng], 16, { animate: true, duration: 0.8 });
-                }
-                currentPinnedCoords = { lat, lng };
-                currentPinSource = 'gps';
-                onCenterPinMoved(lat, lng);
+                movePinToGps(lat, lng);
                 showToast('เจอตำแหน่งของคุณแล้ว');
             },
             (err) => {
@@ -13855,8 +13929,7 @@
             else if (problem.field === 'unit' || placeIsOther) markMissingField(problem.field === 'unit' ? 'pin-address-detail-input' : 'pin-place-name-input');
             return;
         }
-        // "99/12 หมู่บ้าน ..." : house or room number first, then the place the customer chose
-        const extra = [unit, unit.includes(placeName) ? '' : placeName].filter(Boolean).join(' ');
+        const extra = joinAddressParts(unit, placeName);
         // What the customer typed stays the address; the map's place label goes in its own field
         const landmark = currentPinLabel();
         const finalAddress = extra || landmark || `พิกัดจัดส่ง (${currentPinnedCoords.lat.toFixed(5)}, ${currentPinnedCoords.lng.toFixed(5)})`;
@@ -14291,6 +14364,7 @@
             const el = document.getElementById(id);
             if (el) { el.value = value; el.style.borderColor = 'rgba(255, 107, 0, 0.5)'; }
         });
+        showUnitStar();
 
         const phoneInput = document.getElementById('edit-address-phone');
         if (phoneInput) phoneInput.value = currentUser.phone || '';
@@ -14465,7 +14539,7 @@
 
         const prevAddress = currentSavedAddress;
         const editCoords = deliveryCoordsForOrder();
-        const baseDetail = [unit, unit.includes(placeName) ? '' : placeName].filter(Boolean).join(' ');
+        const baseDetail = joinAddressParts(unit, placeName);
 
         currentSavedAddress = {
             title: placeName,
@@ -16985,7 +17059,7 @@
         if (paySheet && paySheet.classList.contains('open') && typeof stopPaymentCountdown === 'function') {
             stopPaymentCountdown();
         }
-        document.getElementById('backdrop').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open', 'no-blur');
         document.querySelectorAll('.bottom-sheet').forEach(el => el.classList.remove('open'));
     }
 
