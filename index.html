@@ -5,7 +5,7 @@
   window.API_BASE = "https://vapro-ai-admin.onrender.com";
 </script>
   <!-- Storefront language (TH / EN): English dictionary + engine. Thai stays the source text everywhere. -->
-  <script src="/assets/i18n-en.js?v=20261130"></script>
+  <script src="/assets/i18n-en.js?v=20261225"></script>
   <script src="/assets/wise-pay.js?v=20261218" defer></script>
   <script>
   /* ========================================================
@@ -2596,6 +2596,21 @@
             transition: all 0.12s ease;
             background: #1c202d;
         }
+        /* Place name choices under the map pin */
+        .place-opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .place-opt {
+            text-align:left; padding:9px 11px; min-height:52px; border-radius:12px; cursor:pointer;
+            background:var(--bg-surface-subtle); border:1.5px solid rgba(255,255,255,0.18); color:#ffffff;
+            font-family:var(--font-thai); touch-action:manipulation; min-width:0;
+        }
+        .place-opt.is-picked { border-color:#ff6b00; background:rgba(255,107,0,0.18); }
+        .place-opt-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:13.5px; font-weight:800; line-height:1.3; overflow-wrap:anywhere; }
+        .place-opt-meta { display:flex; flex-wrap:wrap; gap:0 6px; margin-top:2px; font-size:11.5px; color:#cbd5e1; }
+        .place-opt.is-picked .place-opt-meta { color:#ffb380; }
+        .place-rough-hint { grid-column: 1 / -1; background: rgba(255, 107, 0, 0.12); border: 1px solid rgba(255, 107, 0, 0.55); border-radius: 12px; padding: 11px 14px; }
+        .place-rough-hint b { display: block; font-size: 14px; color: #ffffff; }
+        .place-rough-hint span { display: block; font-size: 12.5px; line-height: 1.5; color: #cbd5e1; margin-top: 2px; }
+        .place-opt-other { grid-column:1 / -1; min-height:42px; font-size:13px; font-weight:700; }
         .map-search-item:hover, .map-search-item:active {
             background: #252b3d;
             color: #ff6b00 !important;
@@ -2645,11 +2660,10 @@
             background: #111827;
         }
 
-        /* High-End Dark Grey Filter for OpenStreetMap Tiles (100% Free - Never Requires API Key) */
-        #map-container .leaflet-tile {
-            filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
-            -webkit-filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
-        }
+        #map-container { background: #f2f1ec; }
+        /* Maptoolkit's licence: logo at least 24px high, always visible. It is white, so it gets a dark backing */
+        .mtk-logo { display: block; background: rgba(30, 40, 55, 0.6); border-radius: 4px; padding: 3px 6px; margin: 0 0 4px 4px !important; }
+        .mtk-logo img { height: 24px; display: block; }
 
         /* LINE MAN Cart Delivery Switcher */
         .lineman-delivery-tab-switch {
@@ -2787,6 +2801,7 @@
         .map-pin-svg-icon {
             width: 36px;
             height: 36px;
+            margin-bottom: -3px; /* the drawn tip ends 3px above the icon's edge; it must touch the map's centre */
             filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
         }
 
@@ -3021,13 +3036,17 @@
             top: 20px;
             left: 50%;
             transform: translateX(-50%) translateY(-30px);
-            background: #000000;
+            width: max-content;
+            max-width: min(340px, calc(100vw - 32px));
+            box-sizing: border-box;
+            background: #1c202d;
             color: #ffffff;
-            border: 1px solid var(--primary-green);
-            padding: 10px 18px;
-            border-radius: 9999px;
-            font-size: 12px;
-            font-weight: 800;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 11px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.5;
             display: flex;
             align-items: center;
             gap: 8px;
@@ -3036,6 +3055,10 @@
             opacity: 0;
             pointer-events: none;
             transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        /* On the map, stay clear of the search box */
+        body:has(#sheet-map.open) .toast-notify {
+            top: calc(6vh + 74px);
         }
         .toast-notify.show {
             transform: translateX(-50%) translateY(0);
@@ -5056,7 +5079,7 @@
     </div>
 
     <!-- Map Area with Fixed Center Pin & Floating GPS Button -->
-    <div style="flex:1; position:relative; width:100%; min-height:260px;">
+    <div style="flex:1; position:relative; width:100%; min-height:190px;">
         <div id="map-container" style="width:100%; height:100%;"></div>
 
         <!-- Center Pin Overlay (Image 1) -->
@@ -5066,13 +5089,14 @@
         </div>
 
         <!-- Floating Locate GPS Button at bottom right -->
-        <button onclick="locateCurrentGPS()" type="button" style="position:absolute; right:16px; bottom:16px; z-index:1000; width:46px; height:46px; border-radius:50%; background:var(--bg-surface); border:1px solid var(--border-main); box-shadow:0 4px 14px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; cursor:pointer;">
+        <button onclick="locateCurrentGPS()" type="button" style="position:absolute; right:16px; bottom:30px; z-index:1000; width:46px; height:46px; border-radius:50%; background:var(--bg-surface); border:1px solid var(--border-main); box-shadow:0 4px 14px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; cursor:pointer;">
             <svg class="svg-icon" viewBox="0 0 24 24" style="color:#ffffff;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
         </button>
     </div>
 
     <!-- Bottom Pin Location Summary Card (Image 1) -->
-    <div style="background:var(--bg-surface); border-top:1px solid var(--border-main); padding:14px 16px calc(20px + env(safe-area-inset-bottom, 24px)); box-shadow:0 -4px 18px rgba(0,0,0,0.08); z-index:2000; flex-shrink:0; position:relative; pointer-events:auto;">
+    <div style="background:var(--bg-surface); border-top:1px solid var(--border-main); padding:12px 16px calc(16px + env(safe-area-inset-bottom, 24px)); box-shadow:0 -4px 18px rgba(0,0,0,0.08); z-index:2000; flex:0 1 60%; min-height:0; display:flex; flex-direction:column; position:relative; pointer-events:auto;">
+        <div id="map-card-scroll" style="flex:1; overflow-y:auto; min-height:0; -webkit-overflow-scrolling:touch; margin-bottom:10px;">
         <!-- Calculated Delivery Fee Preview Box -->
         <div id="map-delivery-fee-card" style="background:var(--bg-surface-subtle); border:1.5px solid #ff6b00; border-radius:12px; padding:10px 14px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
             <div>
@@ -5082,24 +5106,25 @@
             <div style="font-size:18px; font-weight:900; color:#ff6b00; font-family:var(--font-num);" id="map-delivery-fee-badge">฿30</div>
         </div>
 
-        <div style="font-size:14px; font-weight:900; color:#ffffff;">ตำแหน่งหมุด</div>
+        <!-- Which place is it? Names around the pin, one tap to choose -->
+        <div id="map-place-picker" style="margin:10px 0 12px;">
+            <div style="font-size:15px; font-weight:900; color:#ffffff;"><span>ส่งที่ไหน? แตะเลือกชื่อสถานที่</span> <span style="color:#ff6b00;">*</span></div>
+            <div id="map-place-options" class="place-opt-grid" style="margin-top:8px;"></div>
+            <input type="text" id="pin-place-name-input" class="form-text-input" maxlength="60" aria-label="ชื่อสถานที่" placeholder="ชื่อหมู่บ้าน ซอย หรือชื่อที่พัก" style="display:none; margin-top:8px; height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+        </div>
+        <div>
+            <div id="pin-address-detail-input-wrap" style="display:block;">
+                <label for="pin-address-detail-input" style="display:block; font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px;">บ้านเลขที่ / เลขห้อง <span style="color:#ff6b00;">*</span></label>
+                <input type="text" id="pin-address-detail-input" class="form-text-input" placeholder="เช่น 99/12 ซอย 3 หรือ ชั้น 5 ห้อง 502" style="height:40px; font-size:12.5px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+            </div>
+        </div>
+        <div style="margin-top:14px; font-size:14px; font-weight:900; color:#ffffff;">ตำแหน่งหมุด</div>
         <div style="font-size:11.5px; color:#9ca3af; margin-top:2px;">ไรเดอร์จะไปตามหมุดที่คุณปัก</div>
         <div style="font-size:12.5px; color:#e2e8f0; font-weight:700; line-height:1.4; margin:6px 0 4px;" id="map-pin-address">
             กำลังดึงที่อยู่จากพิกัด...
         </div>
-        <!-- House Number Reminder Banner for Express Delivery -->
-        <div style="background:rgba(255, 107, 0, 0.12); border:1.5px solid rgba(255, 107, 0, 0.45); border-radius:12px; padding:9px 12px; margin:8px 0 10px; display:flex; align-items:flex-start; gap:8px;">
-            <svg class="svg-icon-sm" viewBox="0 0 24 24" style="color:#ff6b00; flex-shrink:0; margin-top:2px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            <div style="font-size:11.5px; color:#ffffff; line-height:1.45;">
-                <strong style="color:#ff6b00;">สำหรับลูกค้าบ้านพัก / หมู่บ้าน:</strong> หากทราบ <strong>บ้านเลขที่</strong> และซอย กรุณาระบุในช่องด้านล่าง เพื่อให้ไรเดอร์ส่งตรงถึงหน้าบ้านทันที
-            </div>
         </div>
-        <div style="margin-bottom:12px;">
-            <div id="pin-address-detail-input-wrap" style="display:block;">
-                <input type="text" id="pin-address-detail-input" class="form-text-input" placeholder="ระบุบ้านเลขที่ / ชื่อหมู่บ้าน / ซอย / ชื่ออาคาร / เลขห้อง" style="height:40px; font-size:12.5px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
-            </div>
-        </div>
-        <button type="button" class="btn-green-action" id="btn-map-confirm-action" onclick="confirmPinLocation()" style="font-size:15px; font-weight:900; height:48px; position:relative; z-index:2001; pointer-events:auto; touch-action:manipulation;">
+        <button type="button" class="btn-green-action" id="btn-map-confirm-action" onclick="confirmPinLocation()" style="flex-shrink:0; font-size:15px; font-weight:900; height:48px; position:relative; z-index:2001; pointer-events:auto; touch-action:manipulation;">
             ยืนยันที่อยู่จัดส่ง
         </button>
     </div>
@@ -5126,15 +5151,12 @@
     <div style="margin-bottom:14px;">
         <div style="font-size:13px; color:#ffffff; line-height:1.45; font-weight:700;" id="edit-address-display-text">กำลังโหลดที่อยู่...</div>
         
-        <div style="background:rgba(255, 107, 0, 0.12); border:1.5px solid rgba(255, 107, 0, 0.45); border-radius:12px; padding:9px 12px; margin:8px 0 8px; display:flex; align-items:flex-start; gap:8px;">
-            <svg class="svg-icon-sm" viewBox="0 0 24 24" style="color:#ff6b00; flex-shrink:0; margin-top:2px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            <div style="font-size:11.5px; color:#ffffff; line-height:1.45;">
-                <strong style="color:#ff6b00;">ลูกค้าบ้านพัก / หมู่บ้าน:</strong> หากทราบ <strong>บ้านเลขที่</strong> และซอย โปรดระบุเพื่อความแม่นยำและรวดเร็วในการจัดส่งด่วน
-            </div>
-        </div>
-        <div id="edit-address-detail-input-wrap" style="display:block;">
-            <label class="form-label-title" style="font-size:12px; font-weight:800; color:#e2e8f0; margin-bottom:4px; display:block;">บ้านเลขที่ / ชื่อหมู่บ้าน / ซอย / รายละเอียดสถานที่</label>
-            <input type="text" id="edit-address-detail" class="form-text-input" placeholder="เช่น บ้านเลขที่ 123/45 ซอย 2 หรือ คอนโด A ชั้น 5 ห้อง 502" style="height:40px; font-size:12.5px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+        <div id="edit-address-detail-input-wrap" style="display:block; margin-top:12px;">
+            <label for="edit-address-place" style="font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px; display:block;"><span>ชื่อสถานที่</span> <span style="color:#ff6b00;">*</span></label>
+            <input type="text" id="edit-address-place" class="form-text-input" placeholder="เช่น My Hip Condo 3" required style="height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
+            <div style="font-size:12px; color:#cbd5e1; line-height:1.45; margin:5px 0 12px;">ถ้าเป็นบ้าน ใส่ชื่อหมู่บ้านหรือซอยแทนได้</div>
+            <label for="edit-address-detail" style="font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px; display:block;"><span>บ้านเลขที่ / เลขห้อง</span> <span style="color:#ff6b00;">*</span></label>
+            <input type="text" id="edit-address-detail" class="form-text-input" placeholder="เช่น 99/12 ซอย 3 หรือ ชั้น 5 ห้อง 502" required style="height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
         </div>
     </div>
 
@@ -5962,10 +5984,10 @@
         return list;
     }
 
-    function saveExpressAddressToList(addrObj) {
+    function saveExpressAddressToList(addrObj, replacedDetail) {
         if (!addrObj || !addrObj.detail) return;
         let list = getSavedExpressAddresses();
-        list = list.filter(a => a.detail !== addrObj.detail);
+        list = list.filter(a => a.detail !== addrObj.detail && a.detail !== replacedDetail);
         list.unshift(addrObj);
         if (list.length > 8) list = list.slice(0, 8);
         try {
@@ -9744,7 +9766,7 @@
     // a rider order needs a pin the customer placed (drag, search, GPS or a saved address).
     const DEFAULT_MAP_CENTER = { lat: 18.7877, lng: 98.9933 };
     let currentPinnedCoords = { ...DEFAULT_MAP_CENTER };
-    let currentPinSource = null;        // 'map_drag' | 'search' | 'gps' | 'saved'; null = not placed yet
+    let currentPinSource = null;        // 'map_drag' | 'search' | 'search_rough' | 'gps' | 'saved'; null = not placed yet
     let currentPlaceName = '';          // OSM label of the pin: shown on the map, never merged into the typed address
     let currentPlaceNameCoords = null;  // the pin that label belongs to
     let reverseGeocodeSeq = 0;
@@ -9779,7 +9801,7 @@
     function deliveryCoordsForOrder() {
         const saved = currentSavedAddress && currentSavedAddress.coordinates;
         if (isValidPin(saved) && !isDefaultMapCenter(saved)) return { lat: Number(saved.lat), lng: Number(saved.lng) };
-        if (hasConfirmedPin()) return { lat: currentPinnedCoords.lat, lng: currentPinnedCoords.lng };
+        if (hasConfirmedPin() && currentPinSource !== 'search_rough') return { lat: currentPinnedCoords.lat, lng: currentPinnedCoords.lng };
         return null;
     }
     let currentSavedAddress = null;
@@ -13008,159 +13030,6 @@
         );
     }
 
-    const CHIANGMAI_POI_DATABASE = [
-        // --- คอนโดมิเนียม & อพาร์ตเมนต์ชื่อดังในเชียงใหม่ ---
-        { name: "My Place Condo (มายเพลส)", alt: ["มายเพลส", "my place", "myplace", "มายเพลสคอนโด"], address: "ถ.ศิริธร ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8042, lng: 98.9795 },
-        { name: "The Green City Condo 2 ตึก D", alt: ["greencity", "green city", "เดอะกรีนซิตี้", "ตึก d", "ตึกd"], address: "143 เชียงใหม่บิสสิเนสพาร์ค ซอย 5 ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7995, lng: 99.0305 },
-        { name: "The Green City Condo 1 (ตึก A/B/C)", alt: ["greencity", "green city 1", "เดอะกรีนซิตี้"], address: "เชียงใหม่บิสสิเนสพาร์ค ซอย 5 ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7992, lng: 99.0302 },
-        { name: "My Hip Condo 1-2 (CBP)", alt: ["มายฮิป", "my hip", "myhip 1", "myhip 2"], address: "เชียงใหม่บิสสิเนสพาร์ค ซอย 2 ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7990, lng: 99.0298 },
-        { name: "My Hip Condo 3-4 (CBP)", alt: ["มายฮิป 3", "มายฮิป 4", "my hip 3", "my hip 4"], address: "เชียงใหม่บิสสิเนสพาร์ค ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7985, lng: 99.0310 },
-        { name: "เชียงใหม่บิสสิเนสพาร์ค (CBP)", alt: ["cbp", "business park", "บิสเนสพาร์ค", "บิสสิเนส"], address: "ถ.ซุปเปอร์ไฮเวย์ เชียงใหม่-ลำปาง ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7989, lng: 99.0289 },
-        { name: "อาคาร AIA Chiang Mai (CBP)", alt: ["aia", "ตึกเอไอเอ", "ตึก aia", "aia tower"], address: "เชียงใหม่บิสสิเนสพาร์ค ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.8000, lng: 99.0285 },
-        { name: "Dcondo Campus Resort Chiang Mai", alt: ["ดีคอนโด แคมปัส", "dcondo campus", "หลัง มช", "แคมปัส รีสอร์ท"], address: "ถ.สุเทพ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7940, lng: 98.9540 },
-        { name: "Dcondo Campus Dome", alt: ["ดีคอนโด โดม", "dcondo dome"], address: "ถ.สุเทพ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7955, lng: 98.9515 },
-        { name: "Dcondo Sign Chiang Mai", alt: ["ดีคอนโด ซายน์", "dcondo sign"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8085, lng: 99.0195 },
-        { name: "Dcondo Ping Chiang Mai", alt: ["ดีคอนโด พิงค์", "dcondo ping"], address: "ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8090, lng: 99.0205 },
-        { name: "Dcondo Nim Chiang Mai", alt: ["ดีคอนโด นิม", "dcondo nim"], address: "ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8055, lng: 99.0185 },
-        { name: "Dcondo Rin Chiang Mai", alt: ["ดีคอนโด ริน", "dcondo rin"], address: "ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8078, lng: 99.0190 },
-        { name: "Dcondo Pana Chiang Mai", alt: ["ดีคอนโด พนา", "dcondo pana"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8115, lng: 99.0220 },
-        { name: "Dcondo Reef Chiang Mai", alt: ["ดีคอนโด รีฟ", "dcondo reef"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8105, lng: 99.0235 },
-        { name: "Supalai Monte @ Viang Chiangmai", alt: ["ศุภาลัย มอนเต้ 1", "supalai monte"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.8035, lng: 99.0235 },
-        { name: "Supalai Monte 2", alt: ["ศุภาลัย มอนเต้ 2", "monte 2"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.8045, lng: 99.0245 },
-        { name: "Supalai Primo Mahidol", alt: ["ศุภาลัย พรีโม่ มหิดล", "supalai primo"], address: "ถ.มหิดล ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7650, lng: 98.9910 },
-        { name: "Escent Condo Chiangmai (Central)", alt: ["เอสเซ็นท์", "escent central", "เอสเซ็นท์ เซ็นทรัล"], address: "ติดเซ็นทรัลเฟสติวัล ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8080, lng: 99.0175 },
-        { name: "Escent Park Ville Chiangmai", alt: ["เอสเซ็นท์ พาร์ควิลล์", "escent park ville"], address: "ติดเซ็นทรัลเฟสติวัล ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8095, lng: 99.0165 },
-        { name: "Escent Ville Chiangmai", alt: ["เอสเซ็นท์ วิลล์", "escent ville"], address: "ติดเซ็นทรัลเฟสติวัล ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8088, lng: 99.0168 },
-        { name: "The Astra Condo Changklan", alt: ["ดิ แอสตร้า", "astra changklan"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7780, lng: 98.9995 },
-        { name: "The Astra Sky River", alt: ["แอสตร้า สกายริเวอร์", "sky river", "astra sky river"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7720, lng: 99.0010 },
-        { name: "The Shine Condo Changklan", alt: ["เดอะ ชายน์", "the shine"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7760, lng: 99.0005 },
-        { name: "The Spring Condo", alt: ["เดอะ สปริง คอนโด", "spring condo"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8065, lng: 99.0210 },
-        { name: "One Plus Condo Nineteen (นิมมาน 19)", alt: ["วันพลัส นิมมาน", "one plus 19", "oneplus 19"], address: "ถ.นิมมานเหมินท์ ซอย 19 ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7990, lng: 98.9660 },
-        { name: "One Plus Condo Huay Kaew", alt: ["วันพลัส ห้วยแก้ว", "one plus huay kaew"], address: "ถ.ห้วยแก้ว ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.8030, lng: 98.9710 },
-        { name: "One Plus Condo Kamthieng", alt: ["วันพลัส คำเที่ยง", "one plus kamthieng"], address: "ถ.อัษฎาธร ต.ป่าตัน อ.เมือง เชียงใหม่ 50300", lat: 18.8060, lng: 98.9970 },
-        { name: "One Plus Condo Suan Dok", alt: ["วันพลัส สวนดอก", "one plus suandok"], address: "ถ.ศิริมังคลาจารย์ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7880, lng: 98.9690 },
-        { name: "One Plus Condo Klongchon", alt: ["วันพลัส คลองชล", "one plus klongchon"], address: "ถ.คันคลองชลประทาน ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7910, lng: 98.9590 },
-        { name: "One Plus Condo Jed Yod", alt: ["วันพลัส เจ็ดยอด", "one plus jed yod"], address: "ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8090, lng: 98.9720 },
-        { name: "One Plus Condo Mahidol", alt: ["วันพลัส มหิดล", "one plus mahidol"], address: "ถ.มหิดล ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7640, lng: 98.9940 },
-        { name: "One Plus Condo Nai Wiang", alt: ["วันพลัส ในเวียง", "one plus nai wiang"], address: "ต.พระสิงห์ อ.เมือง เชียงใหม่ 50200", lat: 18.7860, lng: 98.9830 },
-        { name: "Hillside Plaza & Condotel 4 (นิมมาน)", alt: ["ฮิลล์ไซด์ 4", "hillside 4", "ฮิลล์ไซด์ นิมมาน"], address: "ถ.ห้วยแก้ว ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8010, lng: 98.9685 },
-        { name: "Hillside Condo 3 (นิมมาน ซอย 8)", alt: ["ฮิลล์ไซด์ 3", "hillside 3"], address: "ถ.นิมมานเหมินท์ ซอย 8 ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7970, lng: 98.9675 },
-        { name: "Hillside Condo 7 (คันคลอง)", alt: ["ฮิลล์ไซด์ 7", "hillside 7"], address: "ถ.คันคลองชลประทาน ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8060, lng: 98.9630 },
-        { name: "Hillside Condo 2 (นิมมาน)", alt: ["ฮิลล์ไซด์ 2", "hillside 2"], address: "ถ.นิมมานเหมินท์ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7985, lng: 98.9670 },
-        { name: "Casa Condo Chang Phueak", alt: ["คาซ่า ช้างเผือก", "casa condo"], address: "ถ.โชตนา ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8150, lng: 98.9780 },
-        { name: "Casa Condo @ CMU (หลังมอ)", alt: ["คาซ่า สวนดอก", "casa cmu"], address: "ถ.สุเทพ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7910, lng: 98.9620 },
-        { name: "Arise Condo Mahidol", alt: ["อะไรซ์ มหิดล", "arise condo", "อะไรซ์คอนโด"], address: "ถ.มหิดล ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7610, lng: 98.9960 },
-        { name: "Palm Springs Nimman (Areca/Royal)", alt: ["ปาล์ม สปริงส์ นิมมาน", "palm springs nimman"], address: "ถ.นิมมานเหมินท์ ซอย 5 ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7975, lng: 98.9690 },
-        { name: "Palm Springs Privato", alt: ["ปาล์ม สปริงส์ พริวาโต", "privato"], address: "ถ.มหิดล ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7620, lng: 98.9810 },
-        { name: "The Unique Condo @ Nimman", alt: ["เดอะ ยูนีค นิมมาน", "unique nimman"], address: "ถ.สุขเกษม ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7985, lng: 98.9665 },
-        { name: "The Unique Condo @ Ruamchok", alt: ["เดอะ ยูนีค รวมโชค", "unique ruamchok"], address: "ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8250, lng: 99.0110 },
-        { name: "The Touch Condo Jed Yod", alt: ["เดอะ ทัช คอนโด", "the touch jed yod"], address: "ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8080, lng: 98.9740 },
-        { name: "North Condo Serene Lake", alt: ["นอร์ท คอนโด ซีรีนเลค", "north condo"], address: "โครงการซีรีนเลค ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7520, lng: 98.9620 },
-        { name: "Twin Peaks Condo Changklan", alt: ["ทวินพีคส์", "twin peaks"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7775, lng: 98.9998 },
-        { name: "Karnkanok 3 Condo Jed Yod", alt: ["กาญจน์กนก 3 เจ็ดยอด", "karnkanok 3"], address: "ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8095, lng: 98.9730 },
-        { name: "Punna Residence @ Nimman", alt: ["ปันนา เรสซิเดนซ์ นิมมาน", "punna nimman"], address: "ถ.นิมมานเหมินท์ ซอย 6 ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7970, lng: 98.9685 },
-        { name: "Punna Oasis (CBP อาเขต)", alt: ["ปันนา โอเอซิส", "punna oasis"], address: "เชียงใหม่บิสสิเนสพาร์ค ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.8010, lng: 99.0220 },
-        { name: "Tree Boutique Condo Changklan", alt: ["ทรี บูทีค", "tree boutique"], address: "ถ.ประชาสัมพันธ์ ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7735, lng: 99.0020 },
-        { name: "Liv@Nimman Condo", alt: ["ลิฟ แอท นิมมาน", "liv nimman"], address: "ถ.นิมมานเหมินท์ ซอย 2 ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7978, lng: 98.9670 },
-        { name: "Moda Condo (แยกรินคำ)", alt: ["โมดา คอนโด", "moda condo"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8035, lng: 98.9680 },
-        { name: "Prime Square Condo", alt: ["ไพร์ม สแควร์", "prime square"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8050, lng: 98.9750 },
-        { name: "The Vidi Condominium", alt: ["เดอะ วิดี สันติธรรม", "vidi condo"], address: "ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8045, lng: 98.9785 },
-        { name: "City View Condo", alt: ["ซิตี้วิว คอนโด", "city view"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7810, lng: 99.0010 },
-        { name: "Galae Thong Tower", alt: ["กาแลทอง ทาวเวอร์", "galae thong"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7745, lng: 99.0025 },
-
-        // --- หมู่บ้านจัดสรรชื่อดังในเชียงใหม่ ---
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 1 (Koolpant Ville 1)", alt: ["กูลพันธ์ 1", "koolpant 1"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ดอนจั่น อ.เมือง เชียงใหม่ 50000", lat: 18.7680, lng: 99.0220 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 5 (Koolpant Ville 5)", alt: ["กูลพันธ์ 5", "koolpant 5"], address: "ถ.เชียงใหม่-หางดง ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7350, lng: 98.9730 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 7 (The Heritage)", alt: ["กูลพันธ์ 7", "koolpant 7"], address: "ถ.เชียงใหม่-หางดง ต.สันผักหวาน อ.หางดง เชียงใหม่ 50230", lat: 18.7280, lng: 98.9710 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 9 (The Legend)", alt: ["กูลพันธ์ 9", "koolpant 9"], address: "ถ.เชียงใหม่-หางดง ต.บ้านแหวน อ.หางดง เชียงใหม่ 50230", lat: 18.7180, lng: 98.9680 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 10 (Koolpant Ville 10)", alt: ["กูลพันธ์ 10", "koolpant 10"], address: "ถ.เชียงใหม่-สันกำแพง ต.ต้นเปา อ.สันกำแพง เชียงใหม่ 50130", lat: 18.7890, lng: 99.0550 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 12 (Koolpant Ville 12)", alt: ["กูลพันธ์ 12", "koolpant 12"], address: "ถ.เชียงใหม่-พร้าว ต.หนองหาร อ.สันทราย เชียงใหม่ 50290", lat: 18.8450, lng: 99.0250 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 14 (Koolpant Ville 14)", alt: ["กูลพันธ์ 14", "koolpant 14"], address: "ต.สันทรายหลวง อ.สันทราย เชียงใหม่ 50210", lat: 18.8350, lng: 99.0350 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 15 (Park Avenue)", alt: ["กูลพันธ์ 15", "koolpant 15"], address: "ต.สันทรายน้อย อ.สันทราย เชียงใหม่ 50210", lat: 18.8480, lng: 99.0380 },
-        { name: "หมู่บ้านกูลพันธ์วิลล์ 17 (Koolpant Ville 17)", alt: ["กูลพันธ์ 17", "koolpant 17"], address: "ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7420, lng: 98.9850 },
-        { name: "หมู่บ้านลัดดารมย์ อิลิแกนซ์ (Laddarom Elegance)", alt: ["ลัดดารมย์", "laddarom elegance"], address: "วงแหวนรอบ 2 ต.หนองผึ้ง อ.สารภี เชียงใหม่ 50140", lat: 18.7520, lng: 99.0280 },
-        { name: "หมู่บ้านลัดดารมย์ พายัพ (Laddarom Payap)", alt: ["ลัดดารมย์ พายัพ", "laddarom payap"], address: "ใกล้ ม.พายัพ ต.สันทรายน้อย อ.สันทราย เชียงใหม่ 50210", lat: 18.7970, lng: 99.0380 },
-        { name: "หมู่บ้านวรารมย์ เจริญเมือง (Vararom Charoenmuang)", alt: ["วรารมย์ เจริญเมือง", "vararom"], address: "ถ.เจริญเมือง ต.ต้นเปา อ.สันกำแพง เชียงใหม่ 50130", lat: 18.7750, lng: 99.0520 },
-        { name: "หมู่บ้านวรารมย์ พรีเมี่ยม แก้วนวรัฐ", alt: ["วรารมย์ แก้วนวรัฐ", "vararom premium"], address: "ถ.แก้วนวรัฐ ต.สันทรายน้อย อ.สันทราย เชียงใหม่ 50210", lat: 18.8180, lng: 99.0410 },
-        { name: "หมู่บ้านชัยพฤกษ์ เชียงใหม่ (Chaiyapruek)", alt: ["ชัยพฤกษ์", "chaiyapruek"], address: "ถ.วงแหวนรอบ 2 ต.หนองหอย อ.เมือง เชียงใหม่ 50000", lat: 18.7560, lng: 99.0240 },
-        { name: "หมู่บ้านแลนด์แอนด์เฮ้าส์พาร์ค แม่โจ้ (LH Park)", alt: ["แลนด์แอนด์เฮ้าส์ แม่โจ้", "lh park maejo"], address: "ถ.เชียงใหม่-พร้าว ต.หนองหาร อ.สันทราย เชียงใหม่ 50290", lat: 18.8820, lng: 99.0220 },
-        { name: "หมู่บ้านสีวลี เชียงใหม่ (Sivalai)", alt: ["สีวลี", "sivalai"], address: "ถ.เชียงใหม่-หางดง ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7450, lng: 98.9680 },
-        { name: "หมู่บ้านสีวลี สันกำแพง (Sivalai San Kamphaeng)", alt: ["สีวลี สันกำแพง", "sivalai 2"], address: "ถ.เชียงใหม่-สันกำแพง ต.ต้นเปา อ.สันกำแพง เชียงใหม่ 50130", lat: 18.7760, lng: 99.0480 },
-        { name: "หมู่บ้านซีรีนเลค เชียงใหม่ (Serene Lake)", alt: ["ซีรีนเลค", "serene lake"], address: "ถ.สมโภชเชียงใหม่ 700 ปี ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7510, lng: 98.9610 },
-        { name: "หมู่บ้านกาญจน์กนกวิลล์ 1 (Karnkanok Ville 1)", alt: ["กาญจน์กนก 1", "karnkanok ville 1"], address: "ถ.เชียงใหม่-สันกำแพง ต.ต้นเปา อ.สันกำแพง เชียงใหม่ 50130", lat: 18.7710, lng: 99.0450 },
-        { name: "หมู่บ้านกาญจน์กนกวิลล์ 2-4 (สันทราย/ป่าแดด)", alt: ["กาญจน์กนกวิลล์", "karnkanok ville"], address: "ต.สันทรายหลวง อ.สันทราย เชียงใหม่ 50210", lat: 18.8250, lng: 99.0280 },
-        { name: "หมู่บ้านกาญจน์กนกวิลล์ 10-15 (สารภี/วงแหวน)", alt: ["กาญจน์กนก สารภี", "karnkanok 12"], address: "ต.หนองผึ้ง อ.สารภี เชียงใหม่ 50140", lat: 18.7390, lng: 99.0120 },
-        { name: "หมู่บ้านดิ เออร์บาน่า 1-2 (The Urbana 1/2)", alt: ["ดิเออร์บาน่า", "the urbana", "เออร์บาน่า 1", "เออร์บาน่า 2"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ท่าศาลา อ.เมือง เชียงใหม่ 50000", lat: 18.7540, lng: 99.0210 },
-        { name: "หมู่บ้านดิ เออร์บาน่า 3-5 (The Urbana 3/4/5)", alt: ["เออร์บาน่า 3", "the urbana 3", "เออร์บาน่า 4"], address: "ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7490, lng: 99.0180 },
-        { name: "หมู่บ้านพฤกษาวิลล์ มหิดล-ดอนจั่น", alt: ["พฤกษาวิลล์", "pruksa ville", "พฤกษา มหิดล"], address: "ถ.มหิดล ต.ท่าศาลา อ.เมือง เชียงใหม่ 50000", lat: 18.7610, lng: 99.0260 },
-        { name: "หมู่บ้านเพอร์เฟค พาร์ค เชียงใหม่ (Perfect Park)", alt: ["เพอร์เฟคพาร์ค", "perfect park"], address: "ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7480, lng: 98.9580 },
-        { name: "หมู่บ้านเชียงใหม่แลนด์ (Chiang Mai Land)", alt: ["เชียงใหม่แลนด์", "chiang mai land"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7710, lng: 98.9980 },
-        { name: "หมู่บ้านอรสิริน 1-3 (Ornsirin 1/2/3)", alt: ["อรสิริน", "ornsirin", "อรสิริน 3"], address: "ถ.วงแหวนรอบนอก ต.สันทรายน้อย อ.สันทราย เชียงใหม่ 50210", lat: 18.8280, lng: 99.0390 },
-        { name: "หมู่บ้านอรสิริน 6-11 (Ornsirin 6/11)", alt: ["อรสิริน 6", "ornsirin 11"], address: "ถ.เชียงใหม่-สันกำแพง ต.ต้นเปา อ.สันกำแพง เชียงใหม่ 50130", lat: 18.7810, lng: 99.0620 },
-        { name: "หมู่บ้านสมหวัง เชียงใหม่ (Somwang Village)", alt: ["หมู่บ้านสมหวัง", "somwang"], address: "ต.หนองผึ้ง อ.สารภี เชียงใหม่ 50140", lat: 18.7150, lng: 98.9880 },
-        { name: "หมู่บ้านวังตาล (Wang Tan Village)", alt: ["หมู่บ้านวังตาล", "wang tan"], address: "ต.สันผักหวาน อ.หางดง เชียงใหม่ 50230", lat: 18.7410, lng: 98.9750 },
-        { name: "หมู่บ้านบุราสิริ สันผีเสื้อ (Burasiri)", alt: ["บุราสิริ", "burasiri", "สันผีเสื้อ"], address: "ต.สันผีเสื้อ อ.เมือง เชียงใหม่ 50300", lat: 18.8420, lng: 98.9950 },
-        { name: "หมู่บ้านสราญสิริ ป่าแดด (Saransiri)", alt: ["สราญสิริ", "saransiri"], address: "ต.ป่าแดด อ.เมือง เชียงใหม่ 50100", lat: 18.7460, lng: 98.9910 },
-        { name: "หมู่บ้านอนาสิริ พายัพ (Anasiri Payap)", alt: ["อนาสิริ", "anasiri payap", "อนาสิริ พายัพ"], address: "ต.สันทรายน้อย อ.สันทราย เชียงใหม่ 50210", lat: 18.7960, lng: 99.0390 },
-        { name: "หมู่บ้านเศรษฐสิริ สันทราย (Setthasiri)", alt: ["เศรษฐสิริ", "setthasiri"], address: "ต.หนองจ๊อม อ.สันทราย เชียงใหม่ 50210", lat: 18.8320, lng: 99.0260 },
-        { name: "หมู่บ้านมาลาดา แกรนด์ คูลี่ (Malada)", alt: ["มาลาดา", "malada grand coulee"], address: "ถ.เชียงใหม่-สันกำแพง ต.ต้นเปา อ.สันกำแพง เชียงใหม่ 50130", lat: 18.7650, lng: 99.0620 },
-        { name: "หมู่บ้านธนาวิลล์ เชียงใหม่ (Thana Ville)", alt: ["ธนาวิลล์", "thana ville"], address: "ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7520, lng: 98.9550 },
-        { name: "หมู่บ้านบ้านนนนิภา แม่โจ้ (Nonnipa)", alt: ["นนนิภา", "nonnipa maejo"], address: "ต.หนองหาร อ.สันทราย เชียงใหม่ 50290", lat: 18.8950, lng: 99.0200 },
-
-        // --- ศูนย์การค้า, ห้างสรรพสินค้า & คอมมูนิตี้มอลล์ ---
-        { name: "บิ๊กซี เอ็กซ์ตร้า เชียงใหม่ 2 (แยกศาลเด็ก)", alt: ["big c extra", "บิ๊กซีเอ็กซ์ตร้า", "ศาลเด็ก", "บิ๊กซี 2"], address: "เชียงใหม่บิสสิเนสพาร์ค ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.8005, lng: 99.0272 },
-        { name: "เซ็นทรัล เชียงใหม่ (เซ็นทรัลเฟสติวัล)", alt: ["เซ็นทรัลเฟส", "central festival", "เซ็นเฟส", "central chiangmai"], address: "99/3 หมู่ 4 ถ.ซุปเปอร์ไฮเวย์ ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8070, lng: 99.0180 },
-        { name: "เมญ่า เชียงใหม่ (MAYA Lifestyle)", alt: ["ห้างเมญ่า", "maya", "แยกรินคำ"], address: "55 หมู่ 5 ถ.ห้วยแก้ว ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8023, lng: 98.9667 },
-        { name: "วัน นิมมาน (One Nimman)", alt: ["วันนิมมาน", "one nimman"], address: "ถ.นิมมานเหมินท์ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7998, lng: 98.9682 },
-        { name: "ธิงค์พาร์ค เชียงใหม่ (Think Park)", alt: ["think park", "ธิงค์พาร์ค", "แยกรินคำ"], address: "แยกรินคำ ถ.ห้วยแก้ว ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.8015, lng: 98.9675 },
-        { name: "เซ็นทรัล เชียงใหม่ แอร์พอร์ต", alt: ["โรบินสันแอร์พอร์ต", "central airport", "เซ็นทรัลแอร์พอร์ต"], address: "2 ถ.มหิดล ต.หายยา อ.เมือง เชียงใหม่ 50100", lat: 18.7690, lng: 98.9754 },
-        { name: "มีโชค พลาซ่า & กาดรวมโชค (Ruamchok)", alt: ["มีโชคพลาซ่า", "รวมโชค", "ตลาดรวมโชค", "meechok"], address: "แยกรวมโชค ต.ฟ้าฮ่าม อ.เมือง เชียงใหม่ 50000", lat: 18.8240, lng: 99.0115 },
-        { name: "กาดฝรั่ง วิลเลจ (Kad Farang Village)", alt: ["กาดฝรั่ง", "kad farang"], address: "ถ.เชียงใหม่-หางดง ต.บ้านแหวน อ.หางดง เชียงใหม่ 50230", lat: 18.6940, lng: 98.9320 },
-        { name: "สตาร์ เอวีนิว อาเขต (Star Avenue)", alt: ["star avenue", "สตาร์เอวีนิว"], address: "ใกล้ขนส่งอาเขต ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.8008, lng: 99.0170 },
-        { name: "นิ่ม ซิตี้ เดลี่ (Nim City Daily)", alt: ["นิ่มซิตี้", "nim city"], address: "ถ.มหิดล ต.หายยา อ.เมือง เชียงใหม่ 50100", lat: 18.7715, lng: 98.9805 },
-        { name: "พรอมเมนาดา เชียงใหม่ (Promenada)", alt: ["พรอมเมนาดา", "promenada"], address: "ถ.สมโภชเชียงใหม่ 700 ปี ต.ท่าศาลา อ.เมือง เชียงใหม่ 50000", lat: 18.7660, lng: 99.0380 },
-        { name: "บิ๊กซี ดอนจั่น (Big C Don Chan)", alt: ["บิ๊กซี ดอนจั่น", "big c donchan"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.ท่าศาลา อ.เมือง เชียงใหม่ 50000", lat: 18.7640, lng: 99.0340 },
-        { name: "บิ๊กซี หางดง 1 (แม่เหียะ)", alt: ["บิ๊กซี หางดง", "บิ๊กซี แม่เหียะ"], address: "ถ.เชียงใหม่-หางดง ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7480, lng: 98.9720 },
-        { name: "โลตัส คำเที่ยง (Lotus Khamthieng)", alt: ["โลตัส คำเที่ยง", "โลตัสคำเที่ยง"], address: "ถ.อัษฎาธร ต.ป่าตัน อ.เมือง เชียงใหม่ 50300", lat: 18.8040, lng: 98.9980 },
-        { name: "แม็คโคร เชียงใหม่ 1 (หนองป่าครั่ง)", alt: ["แม็คโคร เชียงใหม่", "makro cnx"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7920, lng: 99.0340 },
-        { name: "แม็คโคร หางดง (แม่เหียะ)", alt: ["แม็คโคร หางดง", "makro hangdong"], address: "ถ.เชียงใหม่-หางดง ต.แม่เหียะ อ.เมือง เชียงใหม่ 50100", lat: 18.7420, lng: 98.9690 },
-
-        // --- มหาวิทยาลัย & สถานศึกษา ---
-        { name: "มหาวิทยาลัยเชียงใหม่ (มช. หน้ามอ)", alt: ["มช", "cmu", "หน้ามอ มช"], address: "239 ถ.ห้วยแก้ว ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.8020, lng: 98.9505 },
-        { name: "มหาวิทยาลัยเชียงใหม่ (มช. หลังมอ)", alt: ["หลังมอ มช", "ประตูหลัง มช"], address: "ถ.สุเทพ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7935, lng: 98.9525 },
-        { name: "มหาวิทยาลัยเชียงใหม่ (ศูนย์การศึกษาสวนดอก)", alt: ["มช สวนดอก", "cmu suan dok"], address: "ถ.อินทวโรรส ต.ศรีภูมิ อ.เมือง เชียงใหม่ 50200", lat: 18.7890, lng: 98.9730 },
-        { name: "มหาวิทยาลัยพายัพ (เขตแม่คาว)", alt: ["ม.พายัพ", "payap university", "พายัพ"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.สันทรายน้อย อ.เมือง เชียงใหม่ 50000", lat: 18.7930, lng: 99.0320 },
-        { name: "มหาวิทยาลัยพายัพ (เขตแก้วนวรัฐ)", alt: ["พายัพ แก้วนวรัฐ", "payap kaewnawarat"], address: "ถ.แก้วนวรัฐ ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.7950, lng: 99.0120 },
-        { name: "มหาวิทยาลัยราชภัฏเชียงใหม่", alt: ["ราชภัฏเชียงใหม่", "cmru"], address: "ถ.โชตนา ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8040, lng: 98.9870 },
-        { name: "มหาวิทยาลัยแม่โจ้", alt: ["แม่โจ้", "mju"], address: "ต.หนองหาร อ.สันทราย เชียงใหม่ 50290", lat: 18.8930, lng: 99.0150 },
-
-        // --- โรงพยาบาลสำคัญ ---
-        { name: "โรงพยาบาลมหาราชนครเชียงใหม่ (สวนดอก)", alt: ["รพ.สวนดอก", "มหาราช", "suan dok", "โรงพยาบาลสวนดอก"], address: "110 ถ.อินทวโรรส ต.ศรีภูมิ อ.เมือง เชียงใหม่ 50200", lat: 18.7895, lng: 98.9740 },
-        { name: "โรงพยาบาลกรุงเทพ เชียงใหม่", alt: ["รพ.กรุงเทพเชียงใหม่", "bangkok hospital"], address: "ถ.ซุปเปอร์ไฮเวย์ ต.หนองป่าครั่ง อ.เมือง เชียงใหม่ 50000", lat: 18.7930, lng: 99.0290 },
-        { name: "โรงพยาบาลเชียงใหม่ ราม", alt: ["เชียงใหม่ราม", "chiangmai ram"], address: "ถ.บุญเรืองฤทธิ์ ต.ศรีภูมิ อ.เมือง เชียงใหม่ 50200", lat: 18.7950, lng: 98.9810 },
-        { name: "โรงพยาบาลแมคคอร์มิค", alt: ["แมคคอร์มิค", "mccormick"], address: "ถ.แก้วนวรัฐ ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.7970, lng: 99.0110 },
-        { name: "โรงพยาบาลลานนา", alt: ["รพ.ลานนา", "lanna hospital"], address: "ถ.สุขเกษม ต.ป่าตัน อ.เมือง เชียงใหม่ 50300", lat: 18.8160, lng: 98.9890 },
-        { name: "โรงพยาบาลราชเวช เชียงใหม่", alt: ["ราชเวช", "rajavej"], address: "ถ.เชียงใหม่-ลำพูน ต.หนองหอย อ.เมือง เชียงใหม่ 50000", lat: 18.7610, lng: 99.0060 },
-        { name: "โรงพยาบาลเซ็นทรัลเชียงใหม่ เมโมเรียล", alt: ["เซ็นทรัลเมโมเรียล", "central memorial"], address: "ถ.ช้างคลาน ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7750, lng: 98.9870 },
-        { name: "โรงพยาบาลนครพิงค์", alt: ["รพ.นครพิงค์", "nakornping"], address: "ถ.โชตนา ต.ดอนแก้ว อ.แม่ริม เชียงใหม่ 50180", lat: 18.8520, lng: 98.9720 },
-
-        // --- จุดคมนาคม, ตลาด & จุดแลนด์มาร์คสำคัญ ---
-        { name: "สนามบินนานาชาติเชียงใหม่ (CNX)", alt: ["สนามบินเชียงใหม่", "cnx airport", "สนามบิน"], address: "60 ถ.มหิดล ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7710, lng: 98.9630 },
-        { name: "สถานีขนส่งผู้โดยสารเชียงใหม่ (อาเขต 2/3)", alt: ["อาเขต", "arcade bus", "ขนส่งอาเขต"], address: "ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.8000, lng: 99.0180 },
-        { name: "สถานีรถไฟเชียงใหม่", alt: ["รถไฟเชียงใหม่", "railway cnx"], address: "ถ.รถไฟ ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.7850, lng: 99.0170 },
-        { name: "ประตูท่าแพ", alt: ["ท่าแพ", "tha phae"], address: "ถ.ท่าแพ ต.ช้างคลาน อ.เมือง เชียงใหม่ 50100", lat: 18.7880, lng: 98.9935 },
-        { name: "ประตูช้างเผือก", alt: ["ช้างเผือก", "chang phueak gate"], address: "ถ.มณีนพรัตน์ ต.ศรีภูมิ อ.เมือง เชียงใหม่ 50200", lat: 18.7960, lng: 98.9860 },
-        { name: "ประตูเชียงใหม่", alt: ["ประตูเมืองเชียงใหม่", "chiang mai gate"], address: "ถ.บำรุงบุรี ต.พระสิงห์ อ.เมือง เชียงใหม่ 50200", lat: 18.7810, lng: 98.9880 },
-        { name: "ย่านสันติธรรม (วงเวียนสันติธรรม)", alt: ["สันติธรรม", "santitham"], address: "ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8020, lng: 98.9800 },
-        { name: "ย่านเจ็ดยอด (วัดเจ็ดยอด)", alt: ["เจ็ดยอด", "jed yod"], address: "ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8100, lng: 98.9700 },
-        { name: "ถนนนิมมานเหมินท์ ซอย 9", alt: ["นิมมาน 9", "nimman 9", "นิมมาน"], address: "ถ.นิมมานเหมินท์ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7960, lng: 98.9680 },
-        { name: "กาดหน้ามอ / กาดมาลินพลาซ่า", alt: ["มาลิน", "malin plaza", "กาดหน้ามอ"], address: "99/58 ถ.ห้วยแก้ว ต.ช้างเผือก อ.เมือง เชียงใหม่ 50300", lat: 18.8080, lng: 98.9550 },
-        { name: "ตลาดวโรรส (กาดหลวง)", alt: ["กาดหลวง", "warorot", "วโรรส"], address: "ถ.วิชยานนท์ ต.ช้างม่อย อ.เมือง เชียงใหม่ 50300", lat: 18.7900, lng: 99.0010 },
-        { name: "ตลาดต้นพยอม (สุเทพ)", alt: ["ต้นพยอม", "ton payom"], address: "ถ.สุเทพ ต.สุเทพ อ.เมือง เชียงใหม่ 50200", lat: 18.7920, lng: 98.9580 },
-        { name: "ตลาดสันป่าข่อย", alt: ["สันป่าข่อย", "san pa khoi"], address: "ถ.เจริญเมือง ต.วัดเกต อ.เมือง เชียงใหม่ 50000", lat: 18.7870, lng: 99.0090 },
-        { name: "ตลาดหนองหอย", alt: ["หนองหอย", "nong hoi"], address: "ถ.เชียงใหม่-ลำพูน ต.หนองหอย อ.เมือง เชียงใหม่ 50000", lat: 18.7620, lng: 99.0100 },
-        { name: "ตลาดสมเพชร", alt: ["สมเพชร", "sompet market"], address: "ถ.มูลเมือง ต.ศรีภูมิ อ.เมือง เชียงใหม่ 50200", lat: 18.7925, lng: 98.9930 }
-    ];
 
     window._currentSearchResults = [];
     let searchPlacesSeq = 0;
@@ -13188,31 +13057,26 @@
             return;
         }
 
-        const q = trimmed.toLowerCase();
-        let matchedPOIs = CHIANGMAI_POI_DATABASE.filter(poi => {
-            if (!isInServedChiangMaiZoneClient(poi.lat, poi.lng, poi.address)) return false;
-            const inName = poi.name.toLowerCase().includes(q);
-            const inAddress = poi.address.toLowerCase().includes(q);
-            const inAlt = poi.alt && poi.alt.some(a => a.toLowerCase().includes(q));
-            return inName || inAddress || inAlt;
-        });
-
-        window._currentSearchResults = matchedPOIs.map(p => ({
-            lat: p.lat,
-            lon: p.lng,
-            display_name: `${p.name} - ${p.address}`,
-            isPOI: true
-        }));
-        if (matchedPOIs.length > 0) {
-            renderSearchResults(window._currentSearchResults);
+        if (resBox && resBox.style.display !== 'block') {
+            resBox.innerHTML = '<div class="map-search-item" style="color:#94a3b8; background:#1c202d;">กำลังค้นหาสถานที่...</div>';
+            resBox.style.display = 'block';
+            window._currentSearchResults = [];
         }
 
         const seq = ++searchPlacesSeq;
+        if (isSchoolName(trimmed)) {
+            window._currentSearchResults = [];
+            if (resBox) {
+                resBox.innerHTML = `<div class="map-search-item" style="color:#cbd5e1; background:#1c202d;">${SCHOOL_BLOCKED_MSG}</div>`;
+                resBox.style.display = 'block';
+            }
+            return;
+        }
         searchDebounceTimer = setTimeout(async () => {
             let remoteItems = [];
             let backendOk = false;
             try {
-                const apiUrl = `${window.API_BASE}/api/selfservice/search-places?q=${encodeURIComponent(trimmed)}`;
+                const apiUrl = `${window.API_BASE}/api/selfservice/search-places?q=${encodeURIComponent(trimmed)}&lang=${getLanguage()}`;
                 const res = await fetch(apiUrl);
                 if (res.ok) {
                     const payload = await res.json();
@@ -13230,13 +13094,13 @@
             if (!backendOk) {
                 try {
                     // Fallback strictly bounded inside Chiang Mai served city box (never jump out of province)
-                    const osmUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmed + ' เชียงใหม่')}&countrycodes=th&viewbox=98.89,18.93,99.15,18.67&bounded=1&limit=8&accept-language=th`;
+                    const osmUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmed + ' เชียงใหม่')}&countrycodes=th&viewbox=98.89,18.93,99.15,18.67&bounded=1&limit=8&accept-language=${getLanguage()}`;
                     const res = await fetch(osmUrl);
                     const data = await res.json();
                     if (seq !== searchPlacesSeq) return;
                     if (Array.isArray(data)) {
                         remoteItems = data
-                            .filter(item => isInServedChiangMaiZoneClient(item.lat, item.lon, item.display_name))
+                            .filter(item => isInServedChiangMaiZoneClient(item.lat, item.lon, item.display_name) && !isSchoolName(String(item.display_name).split(',')[0]))
                             .map(item => ({
                                 lat: parseFloat(item.lat),
                                 lon: parseFloat(item.lon),
@@ -13251,32 +13115,21 @@
 
             if (seq !== searchPlacesSeq) return;
 
-            const merged = [...matchedPOIs.map(p => ({
-                lat: p.lat,
-                lon: p.lng,
-                display_name: `${p.name} - ${p.address}`,
-                isPOI: true
-            }))];
-            remoteItems.forEach(onItem => {
-                const lat = Number(onItem.lat);
-                const lon = Number(onItem.lon);
-                const fullKey = String(onItem.display_name || '').trim().toLowerCase();
-                if (!merged.some(m =>
-                    (Math.abs(Number(m.lat) - lat) < 0.0007 && Math.abs(Number(m.lon) - lon) < 0.0007) ||
-                    String(m.display_name || '').trim().toLowerCase() === fullKey
-                )) {
-                    merged.push(onItem);
-                }
-            });
-
-            window._currentSearchResults = merged;
-            if (merged.length > 0) {
-                renderSearchResults(merged);
+            // Already ordered and without repeats: the server does both
+            window._currentSearchResults = remoteItems;
+            if (remoteItems.length > 0) {
+                renderSearchResults(remoteItems);
             } else if (resBox) {
                 resBox.innerHTML = '<div class="map-search-item" style="color:#94a3b8; background:#1c202d;">ไม่พบสถานที่ในเขตจัดส่งเชียงใหม่ (ลองพิมพ์ชื่อโรงแรม คอนโด หมู่บ้าน คาเฟ่)</div>';
                 resBox.style.display = 'block';
             }
         }, 280);
+    }
+
+    // "Eastin Tan แยกรินคำ": the name, then the part of town
+    function searchResultHtml(item) {
+        if (item.name && typeof item.area === 'string') return escPlaceText(item.name) + (item.area ? ` <span style="white-space:nowrap;">${escPlaceText(item.area)}</span>` : '');
+        return escPlaceText(String(item.display_name || '').replace(' - ', ' '));
     }
 
     function renderSearchResults(results) {
@@ -13293,17 +13146,17 @@
             if (cat === 'condo') return 'background:rgba(56,189,248,0.18); color:#38bdf8; border:1px solid rgba(56,189,248,0.35);';
             if (cat === 'village') return 'background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.35);';
             if (cat === 'cafe') return 'background:rgba(249,115,22,0.18); color:#fb923c; border:1px solid rgba(249,115,22,0.35);';
-            return '';
+            return 'background:rgba(148,163,184,0.18); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35);';
         };
-        const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const esc = escPlaceText;
 
-        resBox.innerHTML = results.slice(0, 12).map((item, idx) => `
+        resBox.innerHTML = results.slice(0, 15).map((item, idx) => `
             <div class="map-search-item" onclick="handleSearchResultClick(${idx})" style="display:flex; align-items:center; gap:8px;">
                 <svg class="svg-icon-sm" viewBox="0 0 24 24" style="color:#ff6b00; flex-shrink:0;">
                     ${item.isPOI ? '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>' : '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'}
                 </svg>
                 ${item.categoryLabel ? `<span style="flex-shrink:0; font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; ${catBadgeStyle(item.category)}">${esc(item.categoryLabel)}</span>` : ''}
-                <span style="font-size:12px; color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(item.display_name)}</span>
+                <span style="font-size:13px; color:#ffffff; line-height:1.35; overflow-wrap:anywhere;">${searchResultHtml(item)}</span>
             </div>
         `).join('');
         resBox.style.display = 'block';
@@ -13312,21 +13165,330 @@
     function handleSearchResultClick(idx) {
         const item = window._currentSearchResults && window._currentSearchResults[idx];
         if (!item) return;
-        selectSearchResult(parseFloat(item.lat), parseFloat(item.lon), item.display_name);
+        // A road is where to look, not the name of the place
+        const name = String(item.name || item.display_name || '').split(' - ')[0].split(',')[0].trim();
+        selectedPlace = (item.category === 'road' || !name) ? null
+            : { name, type: item.category || 'poi', label: item.categoryLabel || '', lat: parseFloat(item.lat), lng: parseFloat(item.lon), rough: !!item.rough };
+        if (selectedPlace) dropOldUnit(name);
+        placeIsOther = false;
+        selectSearchResult(parseFloat(item.lat), parseFloat(item.lon), item.display_name, !!item.rough);
     }
 
-    function selectSearchResult(lat, lng, name) {
+    /* ---- Schools and vocational colleges are not delivery places; universities are.
+       Same rules as src/services/schoolNames.js of the backend: change both together ---- */
+    const SCHOOL_WORDS = 'โรงเรียน|ร\\.\\s?ร[.\\s]|รร\\.|วิทยาลัย|วิทยาคม|พิทยา|\\bschool\\b|\\bcollege\\b';
+    const NEAR_WORDS = 'ตรงข้าม|เยื้อง|หน้า|หลัง|ข้าง|ใกล้|ติด|แถว|ซอย|ซ\\.|ถนน|ถ\\.|แยก|\\bnear\\b|\\bopposite\\b|\\bbehind\\b|\\bnext to\\b';
+    const NEAR_SCHOOL_RE = new RegExp(`(?:${NEAR_WORDS})\\s*(?:${SCHOOL_WORDS})[^,|]*`, 'gi');
+    const NEAR_RE = new RegExp(`(?:${NEAR_WORDS})\\s*[^\\s,|]+`, 'gi');
+    // For adults, or only a name: cooking, massage and boxing schools, "School Coffee"
+    const NOT_SCHOOL_RE = /cooking|คุ้?กกิ้ง|ทำอาหาร|massage|นวด|muay|มวย|\bschool\s+(?:coffee|cafe|bar|hotel|hostel)\b/i;
+    const ALWAYS_RE = /โรงเรียน|(?:^|\s)ร\.\s?ร[.\s]|รร\.|พณิชยการ|พาณิชยการ|อาชีวะ|อาชีวศึกษา|สารพัดช่าง|การอาชีพ|โปลิเทคนิค|polytechnic|vocational|\bschool\b|kindergarten|กวดวิชา|^\s*(?:อนุบาล|ศูนย์พัฒนาเด็ก|ศูนย์เด็กเล็ก|เทคนิคเชียงใหม่|มงฟอร์ต(?!วิล)|montfort(?!\s*vil)|ปรินส์รอย|prince royal|ยุพราช|yupparaj|เรยีนา|regina coeli|วัฒโนทัย|dara academy)/i;
+    const COLLEGE_RE = /วิทยาลัย|วิทยาคม|พิทยา(?:คม|ลัย)|\bcollege\b/i;
+    const UNIVERSITY_RE = /มหาวิทยาลัย|มหาลัย|ราชมงคล|\buniversity\b|(?:^|[\s(])มช\.?(?:$|[\s)])/i;
+
+    function isSchoolName(name) {
+      const text = String(name || '').normalize('NFC').replace(/มหาวิทยาลัย/g, 'มหาลัย').replace(NEAR_SCHOOL_RE, ' ').replace(NEAR_RE, ' ');
+      if (NOT_SCHOOL_RE.test(text)) return false;
+      if (ALWAYS_RE.test(text)) return true; // also a university's demonstration school
+      return COLLEGE_RE.test(text) && !UNIVERSITY_RE.test(text);
+    }
+    const SCHOOL_BLOCKED_MSG = 'เลือกโรงเรียนหรือวิทยาลัยเป็นจุดส่งไม่ได้ ลองใส่ชื่อที่พักหรือบ้านเลขที่แทนนะ';
+
+    /* ---- Place name choices: names around the pin the customer can tap ---- */
+    let selectedPlace = null;      // { name, type, label, lat, lng }; lat / lng = where the name was chosen
+    let gpsFailed = false;         // location refused or not found: the hint offers the other two ways
+    let placeIsOther = false;      // "not in the list": the customer may type the name
+    let nearbyPlaceOptions = [];
+    let nearbyPlacesSeq = 0;
+    let nearbyPlacesTimer = null;
+
+    function escPlaceText(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function loadNearbyPlaces(lat, lng) {
+        const sheet = document.getElementById('sheet-map');
+        if (!sheet || !sheet.classList.contains('open')) return;
+        // A name belongs to its spot: once the pin has left it, the customer chooses again
+        if (selectedPlace && getGeoDistanceMeters(selectedPlace.lat, selectedPlace.lng, lat, lng) > (selectedPlace.rough ? 800 : selectedPlace.type === 'village' ? 400 : 150)) {
+            selectedPlace = null;
+        }
+        const seq = ++nearbyPlacesSeq;
+        clearTimeout(nearbyPlacesTimer);
+        if (!hasConfirmedPin()) {
+            nearbyPlaceOptions = [];
+            renderPlaceOptions('nopin');
+            return;
+        }
+        renderPlaceOptions();
+        nearbyPlacesTimer = setTimeout(() => {
+            fetch(`${window.API_BASE}/api/selfservice/nearby-places?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${getLanguage()}`)
+                .then(r => (r.ok ? r.json() : null))
+                .catch(() => null)
+                .then(data => {
+                    if (seq !== nearbyPlacesSeq) return;
+                    nearbyPlaceOptions = data && Array.isArray(data.places) ? data.places.slice(0, 4) : [];
+                    renderPlaceOptions();
+                });
+        }, 350);
+    }
+
+    function renderPlaceOptions(state) {
+        const box = document.getElementById('map-place-options');
+        const input = document.getElementById('pin-place-name-input');
+        if (!box) return;
+        if (input) input.style.display = placeIsOther && state !== 'nopin' ? 'block' : 'none';
+        if (state === 'nopin') {
+            box.innerHTML = `<div style="grid-column:1 / -1; background:#1c202d; border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:12px 14px;">
+                <div style="font-size:14px; font-weight:800; color:#ffffff;">${gpsFailed ? 'ยังหาตำแหน่งของคุณไม่เจอ ไม่เป็นไร' : 'เริ่มจากบอกเราว่าส่งที่ไหน'}</div>
+                <div style="font-size:12.5px; line-height:1.55; color:#cbd5e1; margin-top:3px;">พิมพ์ชื่อที่พักในช่องค้นหา หรือเลื่อนแผนที่ให้หมุดตรงจุดส่ง</div>
+            </div>`;
+            return;
+        }
+        const card = (p, picked, click) => `
+            <button type="button" class="place-opt${picked ? ' is-picked' : ''}" aria-pressed="${picked}" onclick="${click}">
+                <span class="place-opt-name">${escPlaceText(p.name)}</span>
+                <span class="place-opt-meta">
+                    ${(p.type_label || p.label) ? `<span>${escPlaceText(p.type_label || p.label)}</span>` : ''}
+                    ${Number.isFinite(p.distance_m) ? `<span>${p.distance_m > 0 ? `ห่างหมุด ${p.distance_m} ม.` : 'ตรงหมุด'}</span>` : ''}
+                </span>
+            </button>`;
+        const inList = selectedPlace && nearbyPlaceOptions.some(p => p.name === selectedPlace.name);
+        const roughHint = currentPinSource === 'search_rough' && selectedPlace ? `<div class="place-rough-hint">
+                <b>อีกนิดเดียว เลื่อนแผนที่ให้หมุดตรงตึกของคุณ</b>
+                <span>เรารู้จักที่นี่ แต่จุดบนแผนที่ยังเป็นแค่บริเวณใกล้เคียง</span>
+            </div>` : '';
+        box.innerHTML = roughHint + (selectedPlace && !inList ? card(selectedPlace, true, 'pickPlaceOption(-1)') : '')
+            + nearbyPlaceOptions.map((p, i) => card(p, !!selectedPlace && p.name === selectedPlace.name, `pickPlaceOption(${i})`)).join('')
+            + `<button type="button" class="place-opt place-opt-other${placeIsOther ? ' is-picked' : ''}" aria-pressed="${placeIsOther}" onclick="pickOtherPlace()">บ้านทั่วไป / ไม่มีชื่อในรายการ</button>`;
+    }
+
+    // Tapping the chosen one again takes the choice back
+    function pickPlaceOption(i) {
+        const p = nearbyPlaceOptions[i];
+        placeIsOther = false;
+        selectedPlace = (!p || (selectedPlace && selectedPlace.name === p.name)) ? null
+            : { name: p.name, type: p.type, label: p.type_label || '', lat: currentPinnedCoords.lat, lng: currentPinnedCoords.lng };
+        if (selectedPlace) dropOldUnit(selectedPlace.name);
+        renderPlaceOptions();
+    }
+
+    function pickOtherPlace() {
+        placeIsOther = !placeIsOther;
+        if (placeIsOther) selectedPlace = null;
+        renderPlaceOptions();
+        if (placeIsOther) {
+            dropOldUnit('');
+            const input = document.getElementById('pin-place-name-input');
+            if (input) input.focus();
+        }
+    }
+
+    /* ---- A rider address needs both the name of the place and the house or room number ---- */
+    // Where people wait downstairs or at the counter: "ล็อบบี้" will do instead of a number
+    const NO_NUMBER_TYPES = ['hotel', 'restaurant', 'cafe', 'coworking'];
+
+    // Addresses saved as one text: "99/12 หมู่บ้าน ...", "คอนโด A ชั้น 5 ห้อง 502"
+    function splitAddressText(text) {
+        const t = String(text || '').trim();
+        const word = '(?:บ้านเลขที่|เลขที่|ตึก|อาคาร|ชั้น|ห้อง|room|floor)\\s*[^\\s,]*\\d[^\\s,]*';
+        const first = t.match(new RegExp('^((?:' + word + '\\s+)+|\\d+(?:/\\d+)?[A-Za-z]?\\s+)(\\S.*)$', 'i'));
+        const last = t.match(new RegExp('^(.*\\S)\\s+(' + word + '(?:\\s+' + word + ')*)$', 'i'));
+        const parts = first ? { unit: first[1].trim(), place: first[2].trim() } : last ? { unit: last[2].trim(), place: last[1].trim() } : null;
+        return parts && /[A-Za-z\u0E00-\u0E7F]{2}/.test(parts.place) && !t.startsWith('พิกัด') ? parts : null;
+    }
+
+    // Place and number of the address in use; what cannot be told apart is put in the place field for the customer to finish
+    function currentAddressParts() {
+        const a = currentSavedAddress;
+        if (a && typeof a.unit === 'string' && (a.unit || a.placeName)) return { unit: a.unit, place: a.placeName || '', type: a.placeType || '' };
+        const text = (a && a.detail) || (currentUser && currentUser.address) || '';
+        const typed = text && !text.startsWith('พิกัด') && !(a && a.geocodedLandmark === text) && text !== currentPinLabel();
+        return { ...(typed ? splitAddressText(text) || { unit: '', place: text } : { unit: '', place: '' }), type: '' };
+    }
+
+    // null when complete, else which field is missing and what to tell the customer
+    function addressProblem({ unit, place, type }) {
+        if (isSchoolName(place)) return { field: 'place', msg: SCHOOL_BLOCKED_MSG };
+        if (isSchoolName(unit)) return { field: 'unit', msg: SCHOOL_BLOCKED_MSG };
+        if (!/[A-Za-z\u0E00-\u0E7F]{2}/.test(place) && !/\p{L}{2}/u.test(place)) return { field: 'place', msg: 'ใส่ชื่อสถานที่ก่อนนะ ถ้าเป็นบ้าน ใส่ชื่อหมู่บ้านหรือซอยได้' };
+        if (!unit) return { field: 'unit', msg: 'ใส่บ้านเลขที่หรือเลขห้องก่อนนะ ไรเดอร์จะได้ไปถูกที่' };
+        if (!/[0-9\u0E50-\u0E59]/.test(unit) && !NO_NUMBER_TYPES.includes(type)) return { field: 'unit', msg: 'ขอเป็นเลขบ้านหรือเลขห้องนะ เช่น 99/12 หรือ ห้อง 502' };
+        return null;
+    }
+
+    function markMissingField(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.style.borderColor = '#ef4444';
+        el.addEventListener('input', () => { el.style.borderColor = 'rgba(255, 107, 0, 0.5)'; }, { once: true });
+        el.scrollIntoView({ block: 'center' });
+        el.focus({ preventScroll: true });
+    }
+
+    // Before ordering: an address saved earlier may lack one of the two
+    function askForMissingAddressParts() {
+        const problem = addressProblem(currentAddressParts());
+        if (!problem) return false;
+        openAddressEditModal('rider', 'cart');
+        showToast(problem.msg);
+        markMissingField(problem.field === 'place' ? 'edit-address-place' : 'edit-address-detail');
+        return true;
+    }
+
+    // The room number of the last address does not belong to another building
+    function dropOldUnit(placeName) {
+        const input = document.getElementById('pin-address-detail-input');
+        const old = currentSavedAddress;
+        if (input && old && old.unit && input.value.trim() === old.unit && placeName !== old.placeName) input.value = '';
+    }
+
+    function chosenPlaceName() {
+        if (selectedPlace) return selectedPlace.name;
+        const input = document.getElementById('pin-place-name-input');
+        return placeIsOther && input ? input.value.trim() : '';
+    }
+
+    // `rough`: we know the place but only roughly where it stands, so the customer puts the pin on it
+    function selectSearchResult(lat, lng, name, rough) {
         const resBox = document.getElementById('map-search-results');
         if (resBox) resBox.style.display = 'none';
         const input = document.getElementById('map-search-input');
         if (input) input.value = name.split(' - ')[0].slice(0, 32);
 
         currentPinnedCoords = { lat, lng };
-        currentPinSource = 'search';
+        currentPinSource = rough ? 'search_rough' : 'search';
         if (mapInstance) {
-            mapInstance.setView([lat, lng], 16);
+            mapInstance.setView([lat, lng], 17);
         }
         onCenterPinMoved(lat, lng);
+    }
+
+    /* ---- Basemap: Maptoolkit vector map (buildings and names, no key), OpenStreetMap pictures when it cannot run.
+       Loaded only when a map is opened. To change provider, change this block only. ---- */
+    const BASEMAP_STYLE_URL = 'https://styles.maptoolkit.org/summer.json';
+    const MAPLIBRE_URL = 'https://unpkg.com/maplibre-gl@6.23.1/dist/maplibre-gl'; // 5.x misplaces Thai vowels and tone marks
+    const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>';
+
+    function loadVectorMapLibrary() {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = MAPLIBRE_URL + '.css';
+        document.head.appendChild(css);
+        return import(MAPLIBRE_URL + '.mjs').then(lib => {
+            window.maplibregl = lib;
+            return new Promise((resolve, reject) => {
+                const js = document.createElement('script');
+                js.src = 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js';
+                js.onload = resolve;
+                js.onerror = reject;
+                document.head.appendChild(js);
+            });
+        });
+    }
+
+    // Names on the map in the customer's language, one per place
+    // Machine-made spellings in the map data ("xākhār 13") help nobody: the name on the sign is shown instead
+    const mapNameField = () => (getLanguage() === 'en'
+        ? ['case', ['any', ['!', ['has', 'name_en']], ...['ā', 'ī', 'ū', 'ē', 'ō', '̄', '̂', '̀'].map(c => ['in', c, ['to-string', ['get', 'name_en']]])], ['get', 'name'], ['get', 'name_en']]
+        : ['get', 'name']);
+    const mapNameLayers = ['homes'];
+
+    // Flat map: no hills, no "Thai + English" double labels
+    function simplifyBasemapStyle(style) {
+        const hills = Object.keys(style.sources).filter(k => style.sources[k].type === 'raster-dem');
+        style.layers = style.layers.filter(l => !hills.includes(l.source) && !/contour|hillshad/i.test(l.id));
+        hills.forEach(k => { delete style.sources[k]; });
+        delete style.terrain;
+        style.layers.forEach(l => {
+            const text = l.layout && l.layout['text-field'];
+            if (text && (/name_en/.test(JSON.stringify(text)) || /^road_.*_label$/.test(l.id))) {
+                l.layout['text-field'] = mapNameField();
+                mapNameLayers.push(l.id);
+            }
+        });
+        return style;
+    }
+
+    // Condos, apartments and dorms the basemap has no name for (assets/map-homes.json, made by the backend's build_homes_seed.js)
+    function addHomeNames(gl) {
+        fetch('/assets/map-homes.json?v=20261225') // assets are cached for a year: new file, new number
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (!data || !Array.isArray(data.homes)) return;
+                gl.addSource('homes', {
+                    type: 'geojson',
+                    data: { type: 'FeatureCollection', features: data.homes.map(h => ({ type: 'Feature', properties: { name: h[0], kind: h[3], ...(h[4] ? { name_en: h[4] } : {}) }, geometry: { type: 'Point', coordinates: [h[2], h[1]] } })) }
+                });
+                gl.addLayer({
+                    id: 'homes',
+                    type: 'symbol',
+                    source: 'homes',
+                    minzoom: 15,
+                    layout: { 'text-field': mapNameField(), 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 8, 'symbol-sort-key': ['get', 'kind'] },
+                    paint: { 'text-color': ['match', ['get', 'kind'], 1, '#1d4e89', '#4a5568'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 }
+                });
+            })
+            .catch(e => console.warn('Home names:', e && e.message));
+    }
+
+    function addBasemap(map) {
+        let settled = false;
+        let undo = () => {};
+        let pictures = null;
+        const showPictures = (why) => {
+            console.warn('Basemap fallback:', why);
+            if (!pictures) pictures = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_CREDIT }).addTo(map);
+        };
+        const usePictures = (why) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(slow);
+            undo();
+            showPictures(why);
+        };
+        // Slow connection: pictures for now, the vector map takes over once it is ready
+        const slow = setTimeout(() => showPictures('slow'), 9000);
+        let webgl2 = false;
+        try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { /* old phone */ }
+        if (!webgl2) return usePictures('no WebGL2');
+        Promise.all([loadVectorMapLibrary(), fetch(BASEMAP_STYLE_URL).then(r => (r.ok ? r.json() : Promise.reject(new Error('style ' + r.status))))])
+            .then(([, style]) => {
+                if (settled) return;
+                const layer = L.maplibreGL({
+                    style: simplifyBasemapStyle(style),
+                    attribution: '<a href="https://www.maptoolkit.com/copyright/" target="_blank" rel="noopener">&copy; Maptoolkit</a> ' + OSM_CREDIT
+                }).addTo(map);
+                const Logo = L.Control.extend({
+                    onAdd: () => {
+                        const a = L.DomUtil.create('a', 'mtk-logo');
+                        a.href = 'https://www.maptoolkit.org/';
+                        a.target = '_blank';
+                        a.rel = 'noopener';
+                        a.innerHTML = '<img alt="Maptoolkit" src="https://www.maptoolkit.org/assets/maptoolkit-attribution.png">';
+                        return a;
+                    }
+                });
+                const logo = new Logo({ position: 'bottomleft' }).addTo(map);
+                // The plugin follows a new box size late; until then the drawn map is not under the pin
+                const followSize = () => {
+                    layer._resizeContainer();
+                    layer.getMaplibreMap().resize();
+                    layer._update();
+                };
+                map.on('resize', followSize);
+                undo = () => { map.off('resize', followSize); map.removeLayer(layer); map.removeControl(logo); };
+                layer.getMaplibreMap().once('load', () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(slow);
+                    if (pictures) map.removeLayer(pictures);
+                    const gl = layer.getMaplibreMap();
+                    addHomeNames(gl);
+                    window.addEventListener('vapor:languagechange', () => mapNameLayers.forEach(id => { if (gl.getLayer(id)) gl.setLayoutProperty(id, 'text-field', mapNameField()); }));
+                });
+            })
+            .catch(e => usePictures(e && e.message));
     }
 
     /* ========================================================
@@ -13350,10 +13512,17 @@
 
         // Pre-fill house number / address detail if previously entered
         const pinDetailInput = document.getElementById('pin-address-detail-input');
-        if (pinDetailInput && currentSavedAddress && currentSavedAddress.title) {
-            if (currentSavedAddress.title !== 'ตำแหน่งที่ปักหมุด' && currentSavedAddress.title !== 'ที่อยู่จัดส่ง') {
-                pinDetailInput.value = currentSavedAddress.title;
-            }
+        const placeInput = document.getElementById('pin-place-name-input');
+        const savedPin = currentSavedAddress && currentSavedAddress.coordinates;
+        placeIsOther = false;
+        selectedPlace = (currentSavedAddress && currentSavedAddress.placeName && isValidPin(savedPin))
+            ? { name: currentSavedAddress.placeName, type: currentSavedAddress.placeType || '', label: currentSavedAddress.placeLabel || '', lat: Number(savedPin.lat), lng: Number(savedPin.lng) }
+            : null;
+        if (placeInput) placeInput.value = '';
+        if (pinDetailInput && currentSavedAddress && typeof currentSavedAddress.unit === 'string') {
+            pinDetailInput.value = currentSavedAddress.unit;
+        } else if (pinDetailInput && currentSavedAddress) {
+            pinDetailInput.value = currentAddressParts().unit;
         }
 
         // If userRealCoords is already available, jump to it immediately so map opens directly on customer's real location
@@ -13368,13 +13537,18 @@
                 : [currentPinnedCoords.lat, currentPinnedCoords.lng];
 
             if (!mapInstance) {
-                mapInstance = L.map('map-container', { zoomControl: false }).setView(initialTarget, 16);
+                mapInstance = L.map('map-container', { zoomControl: false, maxZoom: 19 }).setView(initialTarget, 17);
                 L.control.zoom({ position: 'topright' }).addTo(mapInstance);
 
-                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
-                }).addTo(mapInstance);
+                addBasemap(mapInstance);
+
+                // The pin is drawn at the centre of the box: when the box changes size, the map must follow or the pin points elsewhere
+                if (window.ResizeObserver) {
+                    new ResizeObserver(() => {
+                        const el = mapInstance.getContainer();
+                        if (el.offsetWidth && el.offsetHeight) mapInstance.invalidateSize({ animate: false });
+                    }).observe(mapInstance.getContainer());
+                }
 
                 mapInstance.on('drag', function() {
                     currentPinSource = 'map_drag';
@@ -13406,7 +13580,7 @@
                 });
             } else {
                 mapInstance.invalidateSize();
-                mapInstance.setView(initialTarget, 16);
+                mapInstance.setView(initialTarget, 17);
             }
 
             // Show real-time Google Maps style blue dot
@@ -13433,9 +13607,8 @@
                     },
                     (err) => {
                         console.warn('GPS location request:', err);
-                        if (isDefaultMapCenter(currentPinnedCoords)) {
-                            showToast('กรุณากดเปิดใช้งาน GPS เพื่อให้ระบบระบุตำแหน่งจัดส่งของคุณ หรือค้นหาชื่อสถานที่');
-                        }
+                        gpsFailed = true;
+                        if (!hasConfirmedPin()) renderPlaceOptions('nopin');
                     },
                     { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
                 );
@@ -13579,38 +13752,44 @@
             });
         }, 220);
 
+        loadNearbyPlaces(lat, lng);
+
         const geoSeq = ++reverseGeocodeSeq;
         const pinAddrEl = document.getElementById('map-pin-address');
         if (pinAddrEl) pinAddrEl.textContent = 'กำลังดึงที่อยู่จากพิกัด...';
 
-        const applyPlaceLabel = (displayName) => {
+        // `shown`: the same address in the customer's language; the Thai one goes with the order
+        const applyPlaceLabel = (displayName, shown) => {
             if (geoSeq !== reverseGeocodeSeq || !displayName) return false;
             currentPlaceName = displayName;
             currentPlaceNameCoords = { lat, lng };
-            if (pinAddrEl) pinAddrEl.textContent = currentPlaceName;
+            const shownName = (shown || displayName).split(',').filter(part => !isSchoolName(part)).join(',').trim();
+            if (pinAddrEl) pinAddrEl.textContent = shownName;
             const subAddr = document.getElementById('member-sub-address');
-            if (subAddr) subAddr.textContent = currentPlaceName.slice(0, 32) + '...';
+            if (subAddr) subAddr.textContent = shownName.slice(0, 32) + '...';
             return true;
         };
 
-        fetch(`${window.API_BASE}/api/selfservice/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`)
+        // Straight from OpenStreetMap when our server has no answer: [Thai address, the same in English when that is what the customer reads]
+        const osmAddress = () => Promise.all(['th', ...(getLanguage() === 'en' ? ['en'] : [])].map(code =>
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${code}`).then(r2 => r2.json()).then(d => d && d.display_name)));
+
+        fetch(`${window.API_BASE}/api/selfservice/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${getLanguage()}`)
             .then(r => (r.ok ? r.json() : null))
             .then(data => {
                 if (geoSeq !== reverseGeocodeSeq) return;
-                if (data && data.display_name && applyPlaceLabel(data.display_name)) return;
-                return fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=th`)
-                    .then(r2 => r2.json())
-                    .then(nomData => {
-                        if (!applyPlaceLabel(nomData && nomData.display_name) && geoSeq === reverseGeocodeSeq && pinAddrEl) {
+                if (data && data.display_name && applyPlaceLabel(data.display_name, data.shown)) return;
+                return osmAddress()
+                    .then(([nomLabel, nomShown]) => {
+                        if (!applyPlaceLabel(nomLabel, nomShown) && geoSeq === reverseGeocodeSeq && pinAddrEl) {
                             pinAddrEl.textContent = `พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
                         }
                     });
             })
             .catch(() => {
-                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=th`)
-                    .then(r2 => r2.json())
-                    .then(nomData => {
-                        if (!applyPlaceLabel(nomData && nomData.display_name) && geoSeq === reverseGeocodeSeq && pinAddrEl) {
+                osmAddress()
+                    .then(([nomLabel, nomShown]) => {
+                        if (!applyPlaceLabel(nomLabel, nomShown) && geoSeq === reverseGeocodeSeq && pinAddrEl) {
                             pinAddrEl.textContent = `พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
                         }
                     })
@@ -13624,10 +13803,10 @@
 
     function locateCurrentGPS() {
         if (!navigator.geolocation) {
-            showToast('อุปกรณ์ไม่รองรับการระบุพิกัด GPS');
+            showToast('ยังหาตำแหน่งของคุณไม่เจอ พิมพ์ชื่อที่พักหรือเลื่อนแผนที่แทนได้เลย');
             return;
         }
-        showToast('กำลังระบุตำแหน่งพิกัดปัจจุบัน...');
+        showToast('กำลังหาตำแหน่งของคุณ...');
         navigator.geolocation.getCurrentPosition(
             (pos) => {
                 const lat = pos.coords.latitude;
@@ -13640,11 +13819,11 @@
                 currentPinnedCoords = { lat, lng };
                 currentPinSource = 'gps';
                 onCenterPinMoved(lat, lng);
-                showToast('ระบุตำแหน่งพิกัดปัจจุบันสำเร็จ');
+                showToast('เจอตำแหน่งของคุณแล้ว');
             },
             (err) => {
                 console.warn('GPS location unavailable:', err);
-                showToast('กรุณากดเปิดใช้งาน GPS / สิทธิ์ระบุตำแหน่งบนเบราว์เซอร์');
+                showToast('ยังหาตำแหน่งของคุณไม่เจอ พิมพ์ชื่อที่พักหรือเลื่อนแผนที่แทนได้เลย');
             },
             { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
         );
@@ -13658,18 +13837,37 @@
     function confirmPinLocation() {
         // The map starts at a default point; it is never accepted as the delivery pin
         if (!hasConfirmedPin()) {
-            showToast('กรุณาเลื่อนแผนที่ให้หมุดตรงตำแหน่งจัดส่ง หรือกดปุ่ม GPS / ค้นหาชื่อสถานที่ก่อนยืนยัน');
+            showToast('ยังไม่ได้เลือกจุดส่ง พิมพ์ชื่อที่พักหรือเลื่อนแผนที่ก่อนนะ');
+            return;
+        }
+        if (currentPinSource === 'search_rough') {
+            showToast('เลื่อนแผนที่ให้หมุดตรงตึกของคุณก่อนนะ ไรเดอร์จะได้ไปถูกที่');
             return;
         }
         const detailInput = document.getElementById('pin-address-detail-input');
-        const extra = detailInput ? detailInput.value.trim() : '';
+        const unit = detailInput ? detailInput.value.trim() : '';
+        const placeName = chosenPlaceName();
+        const problem = addressProblem({ unit, place: placeName, type: selectedPlace ? selectedPlace.type : '' });
+        if (problem) {
+            const choosing = problem.field === 'place' && !selectedPlace && !placeIsOther;
+            showToast(choosing ? 'แตะเลือกชื่อสถานที่ก่อนนะ ถ้าไม่มีในรายการ กด "บ้านทั่วไป"' : problem.msg);
+            if (choosing) document.getElementById('map-place-picker').scrollIntoView({ block: 'start' });
+            else if (problem.field === 'unit' || placeIsOther) markMissingField(problem.field === 'unit' ? 'pin-address-detail-input' : 'pin-place-name-input');
+            return;
+        }
+        // "99/12 หมู่บ้าน ..." : house or room number first, then the place the customer chose
+        const extra = [unit, unit.includes(placeName) ? '' : placeName].filter(Boolean).join(' ');
         // What the customer typed stays the address; the map's place label goes in its own field
         const landmark = currentPinLabel();
         const finalAddress = extra || landmark || `พิกัดจัดส่ง (${currentPinnedCoords.lat.toFixed(5)}, ${currentPinnedCoords.lng.toFixed(5)})`;
 
         currentSavedAddress = {
-            title: extra || (landmark ? landmark.split(',')[0].slice(0, 24) : 'ตำแหน่งที่ปักหมุด'),
+            title: placeName || extra || (landmark ? landmark.split(',')[0].slice(0, 24) : 'ตำแหน่งที่ปักหมุด'),
             detail: finalAddress,
+            unit,
+            placeName,
+            placeType: selectedPlace ? selectedPlace.type : '',
+            placeLabel: selectedPlace ? selectedPlace.label : '',
             geocodedLandmark: landmark || null,
             pinSource: currentPinSource,
             note: (currentSavedAddress && currentSavedAddress.note) || '',
@@ -14088,6 +14286,12 @@
             displayEl.style.color = hasRealAddr ? '#ffffff' : '#ef4444';
         }
 
+        const parts = currentAddressParts();
+        [['edit-address-place', parts.place], ['edit-address-detail', parts.unit]].forEach(([id, value]) => {
+            const el = document.getElementById(id);
+            if (el) { el.value = value; el.style.borderColor = 'rgba(255, 107, 0, 0.5)'; }
+        });
+
         const phoneInput = document.getElementById('edit-address-phone');
         if (phoneInput) phoneInput.value = currentUser.phone || '';
 
@@ -14125,7 +14329,8 @@
             }).setView([lat, lng], 15);
 
             L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19
+                maxZoom: 19,
+                attribution: OSM_CREDIT
             }).addTo(miniMapInstance);
 
             miniMapMarker = L.marker([lat, lng]).addTo(miniMapInstance);
@@ -14234,7 +14439,16 @@
 
         const phone = phoneEl ? phoneEl.value.trim() : '';
         const note = noteEl ? noteEl.value.trim() : '';
-        const detailExtra = detailEl ? detailEl.value.trim() : '';
+        const unit = detailEl ? detailEl.value.trim() : '';
+        const placeEl = document.getElementById('edit-address-place');
+        const placeName = placeEl ? placeEl.value.trim() : '';
+        const samePlace = !!currentSavedAddress && currentSavedAddress.placeName === placeName;
+        const problem = addressProblem({ unit, place: placeName, type: samePlace ? currentSavedAddress.placeType : '' });
+        if (problem) {
+            showToast(problem.msg);
+            markMissingField(problem.field === 'place' ? 'edit-address-place' : 'edit-address-detail');
+            return;
+        }
 
         // Validation: Phone is strictly required, but customer may enter '*' if they have none
         if (!phone) {
@@ -14251,14 +14465,16 @@
 
         const prevAddress = currentSavedAddress;
         const editCoords = deliveryCoordsForOrder();
-        let baseDetail = (prevAddress && prevAddress.detail) || currentPinLabel() || (editCoords ? `พิกัดจัดส่ง (${editCoords.lat.toFixed(5)}, ${editCoords.lng.toFixed(5)})` : '');
-        if (detailExtra && !baseDetail.includes(detailExtra)) {
-            baseDetail = baseDetail ? `${detailExtra} ${baseDetail}` : detailExtra;
-        }
+        const baseDetail = [unit, unit.includes(placeName) ? '' : placeName].filter(Boolean).join(' ');
 
         currentSavedAddress = {
-            title: detailExtra || (prevAddress && prevAddress.title) || 'ที่อยู่จัดส่ง',
+            title: placeName,
             detail: baseDetail,
+            // Kept apart so the map opens again with the same place and number
+            unit,
+            placeName,
+            placeType: samePlace ? prevAddress.placeType || '' : '',
+            placeLabel: samePlace ? prevAddress.placeLabel || '' : '',
             geocodedLandmark: (prevAddress && prevAddress.geocodedLandmark) || null,
             pinSource: (prevAddress && prevAddress.pinSource) || currentPinSource,
             note: note,
@@ -14268,7 +14484,8 @@
         };
         currentUser.address = baseDetail;
 
-        saveExpressAddressToList(currentSavedAddress);
+        // The edited entry replaces the old one in the saved list
+        saveExpressAddressToList(currentSavedAddress, prevAddress && prevAddress.detail);
 
         if (currentUser.userId) {
             fetch(window.API_BASE + '/api/selfservice/address', {
@@ -15045,6 +15262,7 @@
                 openAddressSelectorModal();
                 return;
             }
+            if (askForMissingAddressParts()) return;
             if (!currentUser.phone || !currentUser.phone.trim()) {
                 alert('กรุณาระบุเบอร์โทรศัพท์สำหรับให้ไรเดอร์ติดต่อด้วยนะคะ');
                 openAddressEditModal('rider');
@@ -15394,6 +15612,7 @@
             openMapPinningModal('cart');
             return;
         }
+        if (shippingMethod !== 'postal' && askForMissingAddressParts()) return;
 
         const count = cart.reduce((s, i) => s + i.qty, 0);
         const rawSubtotal = cart.reduce((s, i) => s + (i.price * i.qty), 0);
