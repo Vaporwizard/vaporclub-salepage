@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Bill & Payment - Vapor Flagship Store</title>
-    <script src="/assets/wise-pay.js?v=20261218"></script>
+    <script src="/assets/wise-pay.js?v=20261225"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -582,7 +582,9 @@
                         return;
                     }
                     renderOrder(data.order, data.qrDataUrl);
-                    if (data.order.slipPendingReview) {
+                    if (data.order.wiseReceived) {
+                        showWiseReceived();
+                    } else if (data.order.slipPendingReview) {
                         showPendingReview();
                     } else {
                         startTimer(data.expiresAt);
@@ -1033,6 +1035,14 @@
             }
         }
 
+        // The shop's mailbox has Wise's email for this bill: it stays open until staff confirm the money
+        function showWiseReceived() {
+            if (countdownTimer) clearInterval(countdownTimer);
+            const boxEl = document.getElementById('countdown-box');
+            if (boxEl) boxEl.style.display = 'none';
+            if (window.VaporWisePay) VaporWisePay.received();
+        }
+
         function showSuccessView() {
             if (statusPollInterval) clearInterval(statusPollInterval);
             if (countdownTimer) clearInterval(countdownTimer);
@@ -1060,6 +1070,8 @@
                 } else if (data && typeof data.total === 'number' && currentLoadedTotal !== null && data.total !== currentLoadedTotal) {
                     console.log(`[Bill] Order total changed from ฿${currentLoadedTotal} to ฿${data.total}. Reloading bill...`);
                     loadOrder();
+                } else if (data && data.wiseReceived) {
+                    showWiseReceived();
                 }
             } catch (e) {
                 // non-blocking

@@ -11,6 +11,7 @@
  * Usage:
  *   VaporWisePay.mount({ anchor, hide, instruction, contact, defaultMode })
  *   VaporWisePay.update({ orderId, amount })   // after every (re)render of the order
+ *   VaporWisePay.received()                    // the shop's mailbox has Wise's "money sent" email for this bill
  */
 (function () {
   'use strict';
@@ -21,7 +22,9 @@
   var WISE_ENABLED = false;
 
   // Shop bank account (Krungsri). Wise asks for the recipient address in separate fields.
+  // Wise emails the receipt to `email`; the backoffice reads that mailbox to see the payment.
   var ACCOUNT = {
+    email: 'vaporth223@gmail.com',
     name: 'WATSAYAPHON THANATPRICHAROEN',
     bank: 'Bank of Ayudhya (Krungsri)',
     number: '0259082206',
@@ -40,27 +43,28 @@
     + '.vwp-tab{flex:1;border:none;background:transparent;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:800;color:#64748b;cursor:pointer;line-height:1.25;font-family:inherit}'
     + '.vwp-tab small{display:block;font-size:10.5px;font-weight:600;opacity:.85;margin-top:2px}'
     + '.vwp-tab.active{background:#fff;color:#0f172a;box-shadow:0 1px 4px rgba(15,23,42,.12)}'
-    + '.vwp-box{display:none;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;margin-bottom:16px;text-align:left}'
-    + '.vwp-steps{margin:0 0 12px;padding-left:18px;font-size:12.5px;color:#334155;line-height:1.6}'
-    + '.vwp-steps b{color:#0f172a}'
-    + '.vwp-plain{border:1px solid #e2e8f0;border-radius:12px;padding:4px 12px;margin-bottom:8px}'
-    + '.vwp-plain div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:12.5px;color:#64748b}'
-    + '.vwp-plain div+div{border-top:1px dashed #e2e8f0}'
-    + '.vwp-plain b{color:#0f172a;text-align:right}'
-    + '.vwp-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#f8fafc}'
+    + '.vwp-box{display:none;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px 12px;margin-bottom:16px;text-align:left}'
+    + '.vwp-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:#0f172a;margin:18px 0 8px;line-height:1.35}'
+    + '.vwp-h:first-child{margin-top:0}'
+    + '.vwp-n{flex:none;width:22px;height:22px;border-radius:50%;background:#0f172a;color:#fff;font-size:12px;line-height:22px;text-align:center}'
+    + '.vwp-sub{font-size:13px;color:#475569;line-height:1.5;margin:0 0 8px}'
+    + '.vwp-hint{font-size:12.5px;color:#475569;line-height:1.45;margin-top:2px}'
+    + '.vwp-got{background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:12px;margin-bottom:14px;font-size:13.5px;line-height:1.5;color:#166534}'
+    + '.vwp-got b{display:block;font-size:15px}'
+    + '.vwp-row{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px;background:#f8fafc}'
     + '.vwp-row .vwp-grow{flex:1;min-width:0}'
-    + '.vwp-k{font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.3px}'
-    + '.vwp-v{font-size:14px;font-weight:800;color:#0f172a;overflow-wrap:anywhere;word-break:normal}'
-    + '.vwp-copy{flex:none;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}'
+    + '.vwp-k{font-size:12.5px;font-weight:700;color:#475569}'
+    + '.vwp-v{font-size:15px;line-height:1.35;font-weight:800;color:#0f172a;overflow-wrap:anywhere;word-break:normal}'
+    + '.vwp-copy{flex:none;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:9px;padding:0 10px;min-height:44px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit}'
     + '.vwp-copy.done{background:#dcfce7;border-color:#86efac;color:#166534}'
-    + '.vwp-note{font-size:11.5px;color:#64748b;line-height:1.55;text-align:center}'
+    + '.vwp-note{font-size:12.5px;color:#64748b;line-height:1.55;text-align:center}'
     + '.vwp-send{width:100%;margin-top:6px;border:none;border-radius:14px;padding:14px;font-size:14.5px;font-weight:800;color:#fff;background:#06c755;cursor:pointer;font-family:inherit}'
     + '.vwp-soon{text-align:center;padding:18px 6px 10px}'
     + '.vwp-soon-badge{display:inline-block;background:#0f172a;color:#fff;font-size:11px;font-weight:800;letter-spacing:2px;padding:4px 12px;border-radius:999px;margin-bottom:10px}'
     + '.vwp-soon-title{font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px}'
     + '.vwp-send-note{font-size:12.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin-top:6px;line-height:1.5;text-align:center;font-weight:600}';
 
-  var state = { enabled: WISE_ENABLED, mounted: false, orderId: '', amount: 0, mode: 'qr', opts: null, hidden: [], instructionQr: '' };
+  var state = { enabled: WISE_ENABLED, mounted: false, orderId: '', amount: 0, mode: 'qr', received: false, opts: null, hidden: [], instructionQr: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -92,9 +96,15 @@
     }
   }
 
-  function row(label, value) {
-    return '<div class="vwp-row"><div class="vwp-grow"><div class="vwp-k">' + esc(label) + '</div><div class="vwp-v">' + esc(value) + '</div></div>'
-      + '<button type="button" class="vwp-copy" data-copy="' + esc(value) + '">Copy</button></div>';
+  // One box of the Wise form: its label there, the value, and what the Copy button puts on the clipboard
+  function row(label, value, hint, copy) {
+    return '<div class="vwp-row"><div class="vwp-grow"><div class="vwp-k">' + esc(label) + '</div><div class="vwp-v">' + esc(value).replace('@', '<wbr>@') + '</div>'
+      + (hint ? '<div class="vwp-hint">' + esc(hint) + '</div>' : '') + '</div>'
+      + '<button type="button" class="vwp-copy" aria-label="Copy ' + esc(label) + '" data-copy="' + esc(copy || value) + '">Copy</button></div>';
+  }
+
+  function head(n, title) {
+    return '<div class="vwp-h"><span class="vwp-n">' + n + '</span>' + esc(title) + '</div>';
   }
 
   function render() {
@@ -112,26 +122,27 @@
     var amount = Number(state.amount) || 0;
     var contact = state.opts && state.opts.contact;
     box.innerHTML = ''
-      + '<ol class="vwp-steps">'
-      + '<li>In Wise (or Revolut), tap <b>Send</b> and choose <b>THB</b>.</li>'
-      + '<li>Choose <b>"Recipient gets"</b> and enter the exact amount below.</li>'
-      + '<li>Add a Thai bank account recipient using the details below.</li>'
-      + '<li>Put your <b>order number</b> in the reference.</li>'
-      + '</ol>'
-      + '<div class="vwp-plain">'
-      + '<div><span>Recipient gets</span><b>' + esc(amount.toLocaleString('en-US')) + ' THB</b></div>'
-      + '<div><span>Bank (pick from list)</span><b>' + esc(ACCOUNT.bank) + '</b></div>'
-      + '<div><span>City / Postcode</span><b>' + esc(ACCOUNT.city + ', ' + ACCOUNT.postcode) + '</b></div>'
-      + '</div>'
-      + row('Account holder name', ACCOUNT.name)
+      + (state.received
+        ? '<div class="vwp-got" role="status"><b>We can see your Wise transfer</b>No need to pay again. We will confirm your order as soon as the money reaches our bank.</div>'
+        : '')
+      + head(1, 'Enter the amount')
+      + row('Recipient gets', amount.toLocaleString('en-US') + ' THB', 'Choose THB. Must be this exact amount.', String(amount))
+      + head(2, 'Add the recipient')
+      + '<div class="vwp-sub">Choose <b>Thai bank account</b>, then fill in the form in this order.</div>'
+      + row('Their email', ACCOUNT.email, 'Please fill this in, so we get your receipt right away.')
+      + row('Full name of the account holder', ACCOUNT.name)
+      + row('Bank name', ACCOUNT.bank, 'Pick it from the list. It starts with "Bank of Ayudhya".', 'Bank of Ayudhya')
       + row('Account number', ACCOUNT.number)
+      + row('State / City', ACCOUNT.city)
       + row('Address', ACCOUNT.address)
-      + row('Reference (order number)', state.orderId)
-      + '<div class="vwp-note" style="margin:2px 0 10px">Paying us again? Wise saves us as a recipient, so next time you only enter the amount and reference.</div>'
+      + row('Postcode', ACCOUNT.postcode)
+      + head(3, 'Add your order number')
+      + row('Reference', state.orderId)
+      + head(4, 'Pay, then show us the receipt')
       + (typeof contact === 'function'
-        ? '<button type="button" class="vwp-send" id="vwp-send">Paid? Send your Wise receipt in LINE chat</button>'
-        : '<div class="vwp-send-note">Paid? Send a screenshot of your Wise receipt in the LINE chat where you got this link.</div>')
-      + '<div class="vwp-note" style="margin-top:10px">We check every Wise payment by hand and confirm your order in LINE as soon as the money arrives.</div>';
+        ? '<button type="button" class="vwp-send" id="vwp-send">Send your Wise receipt in LINE chat</button>'
+        : '<div class="vwp-send-note">Send a screenshot of your Wise receipt in the LINE chat where you got this link.</div>')
+      + '<div class="vwp-note" style="margin-top:10px">We confirm your order in LINE as soon as the money arrives. Paying us again? Wise saves us as a recipient, so next time you only enter the amount and reference.</div>';
   }
 
   function setMode(mode) {
@@ -193,5 +204,12 @@
     }
   }
 
-  window.VaporWisePay = { mount: mount, update: update, setMode: setMode };
+  function received() {
+    if (!state.mounted || !state.enabled || state.received) return;
+    state.received = true;
+    render();
+    setMode('wise');
+  }
+
+  window.VaporWisePay = { mount: mount, update: update, setMode: setMode, received: received };
 })();
