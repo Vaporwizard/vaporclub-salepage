@@ -6,7 +6,7 @@
 </script>
   <!-- Storefront language (TH / EN): English dictionary + engine. Thai stays the source text everywhere. -->
   <script src="/assets/i18n-en.js?v=20261225c"></script>
-  <script src="/assets/wise-pay.js?v=20261225" defer></script>
+  <script src="/assets/wise-pay.js?v=20261225b" defer></script>
   <script>
   /* ========================================================
      STOREFRONT LANGUAGE (TH / EN)
@@ -15761,7 +15761,35 @@
         document.getElementById('backdrop').classList.add('open');
         document.getElementById('sheet-payment').classList.add('open');
         // Started after the sheet is open: closeAllSheets() above stops any countdown of a previous order
+        const countdownBox = document.getElementById('pay-countdown-box');
+        if (countdownBox) countdownBox.style.display = '';
         startPaymentCountdown(remainMins);
+        watchWisePayment(order.id);
+    }
+
+    // While the payment sheet shows this order: once the shop has Wise's email the bill no longer expires,
+    // so the countdown stops; once staff confirm the money, the customer moves to the order tracking.
+    let wiseWatchTimer = null;
+    function watchWisePayment(orderId) {
+        if (wiseWatchTimer) clearInterval(wiseWatchTimer);
+        const showing = () => currentServerOrderId === orderId && document.getElementById('sheet-payment').classList.contains('open');
+        const timer = wiseWatchTimer = setInterval(async () => {
+            if (!showing()) { clearInterval(timer); return; }
+            if (!window.VaporWisePay || !VaporWisePay.isOn()) return;
+            try {
+                const res = await fetch(window.API_BASE + '/api/pay/check-status/' + encodeURIComponent(orderId), { cache: 'no-store' });
+                const data = await res.json();
+                if (timer !== wiseWatchTimer || !showing() || !data) return;
+                if (data.isPaid && VaporWisePay.mode() === 'wise') {
+                    clearInterval(timer);
+                    openOrderTrackingModal(orderId);
+                } else if (data.wiseReceived) {
+                    stopPaymentCountdown();
+                    document.getElementById('pay-countdown-box').style.display = 'none';
+                    VaporWisePay.received();
+                }
+            } catch (e) {}
+        }, 5000);
     }
 
     let isSubmittingOrder = false;

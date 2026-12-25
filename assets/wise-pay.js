@@ -12,14 +12,16 @@
  *   VaporWisePay.mount({ anchor, hide, instruction, contact, defaultMode })
  *   VaporWisePay.update({ orderId, amount })   // after every (re)render of the order
  *   VaporWisePay.received()                    // the shop's mailbox has Wise's "money sent" email for this bill
+ *
+ * The shop switches Wise on or off in the backoffice (Settings). This file asks the backend each time an
+ * order is shown; until the answer is "on", customers see only the QR, exactly as without this file.
  */
 (function () {
   'use strict';
 
-  // Default for pages that do not say otherwise. Off for now (shop's choice, 2026-12-18): the Wise tab
-  // shows "Coming soon" and every bill starts on the QR tab. A page can pass mount({ enabled: true })
-  // to show the bank details (bill.html does, so the shop can test Wise through admin payment links).
-  var WISE_ENABLED = false;
+  // The main backend holds the switch for every page (same rule as the maintenance check)
+  var HOST = location.hostname;
+  var BASE = (HOST.indexOf('vapro-ai-admin') !== -1 || HOST === 'localhost' || HOST === '127.0.0.1') ? '' : 'https://vapro-ai-admin.onrender.com';
 
   // Shop bank account (Krungsri). Wise asks for the recipient address in separate fields.
   // Wise emails the receipt to `email`; the backoffice reads that mailbox to see the payment.
@@ -59,12 +61,9 @@
     + '.vwp-copy.done{background:#dcfce7;border-color:#86efac;color:#166534}'
     + '.vwp-note{font-size:12.5px;color:#64748b;line-height:1.55;text-align:center}'
     + '.vwp-send{width:100%;margin-top:6px;border:none;border-radius:14px;padding:14px;font-size:14.5px;font-weight:800;color:#fff;background:#06c755;cursor:pointer;font-family:inherit}'
-    + '.vwp-soon{text-align:center;padding:18px 6px 10px}'
-    + '.vwp-soon-badge{display:inline-block;background:#0f172a;color:#fff;font-size:11px;font-weight:800;letter-spacing:2px;padding:4px 12px;border-radius:999px;margin-bottom:10px}'
-    + '.vwp-soon-title{font-size:15px;font-weight:800;color:#0f172a;margin-bottom:6px}'
     + '.vwp-send-note{font-size:12.5px;color:#166534;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;margin-top:6px;line-height:1.5;text-align:center;font-weight:600}';
 
-  var state = { enabled: WISE_ENABLED, mounted: false, orderId: '', amount: 0, mode: 'qr', received: false, opts: null, hidden: [], instructionQr: '' };
+  var state = { enabled: false, mounted: false, orderId: '', amount: 0, mode: 'qr', picked: false, received: false, opts: null, hidden: [], instructionQr: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -110,15 +109,6 @@
   function render() {
     var box = document.getElementById('vwp-box');
     if (!box) return;
-    if (!state.enabled) {
-      box.innerHTML = ''
-        + '<div class="vwp-soon">'
-        + '<div class="vwp-soon-badge">SOON</div>'
-        + '<div class="vwp-soon-title">Wise / Revolut payment is coming soon</div>'
-        + '<div class="vwp-note">For now, please pay by scanning the QR code with a Thai banking app.</div>'
-        + '</div>';
-      return;
-    }
     var amount = Number(state.amount) || 0;
     var contact = state.opts && state.opts.contact;
     box.innerHTML = ''
@@ -145,8 +135,32 @@
       + '<div class="vwp-note" style="margin-top:10px">We confirm your order in LINE as soon as the money arrives. Paying us again? Wise saves us as a recipient, so next time you only enter the amount and reference.</div>';
   }
 
+  // A customer who already sent money keeps seeing the Wise tab even if the shop has just switched it off
+  function isOn() { return state.enabled || state.received; }
+
+  function startMode() { return state.opts.defaultMode ? state.opts.defaultMode() : 'qr'; }
+
+  var asking = 0;
+  function askShop(triesLeft) {
+    var ask = ++asking;
+    function again() {
+      if (triesLeft > 0) setTimeout(function () { if (ask === asking) askShop(triesLeft - 1); }, 3000);
+    }
+    fetch(BASE + '/api/selfservice/store-config', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (ask !== asking) return;
+        if (!d || typeof d.wisePaymentEnabled !== 'boolean') return again(); // the server is still starting
+        state.enabled = d.wisePaymentEnabled;
+        setMode(state.picked || state.received ? state.mode : startMode());
+      })
+      .catch(function () { if (ask === asking) again(); });
+  }
+
   function setMode(mode) {
-    state.mode = mode === 'wise' ? 'wise' : 'qr';
+    state.mode = mode === 'wise' && isOn() ? 'wise' : 'qr';
+    var bar = document.getElementById('vwp-tabs');
+    if (bar) bar.style.display = isOn() ? '' : 'none';
     var qr = state.mode === 'qr';
     var tabs = document.querySelectorAll('.vwp-tab');
     for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-mode') === state.mode);
@@ -154,14 +168,13 @@
     var box = document.getElementById('vwp-box');
     if (box) box.style.display = qr ? 'none' : 'block';
     var instr = state.opts && state.opts.instruction;
-    if (instr) instr.textContent = qr || !state.enabled ? (state.instructionQr || TEXT.qrInstruction) : TEXT.wiseInstruction;
+    if (instr) instr.textContent = qr ? (state.instructionQr || TEXT.qrInstruction) : TEXT.wiseInstruction;
   }
 
   function mount(opts) {
     if (state.mounted || !opts || !opts.anchor) return;
     state.mounted = true;
     state.opts = opts;
-    state.enabled = typeof opts.enabled === 'boolean' ? opts.enabled : WISE_ENABLED;
     state.hidden = (opts.hide || []).filter(Boolean);
     state.instructionQr = opts.instruction ? opts.instruction.textContent : '';
 
@@ -171,15 +184,15 @@
     document.head.appendChild(style);
 
     opts.anchor.insertAdjacentHTML('beforebegin',
-      '<div class="vwp-tabs" id="vwp-tabs" role="tablist">'
+      '<div class="vwp-tabs" id="vwp-tabs" role="tablist" style="display:none">'
       + '<button type="button" class="vwp-tab active" data-mode="qr" role="tab">Scan QR<small>Thai bank apps</small></button>'
-      + '<button type="button" class="vwp-tab" data-mode="wise" role="tab">Wise / Revolut<small>' + (state.enabled ? 'Foreign cards &amp; apps' : 'Coming soon') + '</small></button>'
+      + '<button type="button" class="vwp-tab" data-mode="wise" role="tab">Wise / Revolut<small>Foreign cards &amp; apps</small></button>'
       + '</div>');
     opts.anchor.insertAdjacentHTML('afterend', '<div class="vwp-box" id="vwp-box"></div>');
 
     document.getElementById('vwp-tabs').addEventListener('click', function (e) {
       var tab = e.target.closest('.vwp-tab');
-      if (tab) setMode(tab.getAttribute('data-mode'));
+      if (tab) { state.picked = true; setMode(tab.getAttribute('data-mode')); }
     });
     document.getElementById('vwp-box').addEventListener('click', function (e) {
       var cp = e.target.closest('.vwp-copy');
@@ -194,22 +207,19 @@
     if (!state.mounted) return;
     var newOrder = info && info.orderId && info.orderId !== state.orderId;
     state.orderId = (info && info.orderId) || state.orderId;
+    if (newOrder) { state.received = false; state.picked = false; }
     if (info && info.amount != null) state.amount = Number(info.amount) || 0;
     render();
-    if (newOrder) {
-      var start = state.enabled && state.opts.defaultMode ? state.opts.defaultMode() : 'qr';
-      setMode(start);
-    } else {
-      setMode(state.mode);
-    }
+    setMode(newOrder ? startMode() : state.mode);
+    askShop(3);
   }
 
   function received() {
-    if (!state.mounted || !state.enabled || state.received) return;
+    if (!state.mounted || state.received) return;
     state.received = true;
     render();
     setMode('wise');
   }
 
-  window.VaporWisePay = { mount: mount, update: update, setMode: setMode, received: received };
+  window.VaporWisePay = { mount: mount, update: update, setMode: setMode, received: received, isOn: isOn, mode: function () { return state.mode; } };
 })();
