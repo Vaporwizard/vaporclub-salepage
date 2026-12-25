@@ -5,7 +5,7 @@
   window.API_BASE = "https://vapro-ai-admin.onrender.com";
 </script>
   <!-- Storefront language (TH / EN): English dictionary + engine. Thai stays the source text everywhere. -->
-  <script src="/assets/i18n-en.js?v=20261225b"></script>
+  <script src="/assets/i18n-en.js?v=20261225c"></script>
   <script src="/assets/wise-pay.js?v=20261218" defer></script>
   <script>
   /* ========================================================
@@ -2602,20 +2602,46 @@
             background: #1c202d;
         }
         /* Place name choices under the map pin */
-        .place-opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .place-opt {
-            text-align:left; padding:9px 11px; min-height:52px; border-radius:12px; cursor:pointer;
-            background:var(--bg-surface-subtle); border:1.5px solid rgba(255,255,255,0.18); color:#ffffff;
-            font-family:var(--font-thai); touch-action:manipulation; min-width:0;
+            display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:11px 0; text-align:left; cursor:pointer;
+            background:none; border:0; border-bottom:1px solid rgba(255,255,255,0.1); color:#ffffff; font-family:var(--font-thai); touch-action:manipulation;
         }
-        .place-opt.is-picked { border-color:#ff6b00; background:rgba(255,107,0,0.18); }
-        .place-opt-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:13.5px; font-weight:800; line-height:1.3; overflow-wrap:anywhere; }
-        .place-opt-meta { display:flex; flex-wrap:wrap; gap:0 6px; margin-top:2px; font-size:11.5px; color:#cbd5e1; }
-        .place-opt.is-picked .place-opt-meta { color:#ffb380; }
-        .place-rough-hint { grid-column: 1 / -1; background: rgba(255, 107, 0, 0.12); border: 1px solid rgba(255, 107, 0, 0.55); border-radius: 12px; padding: 11px 14px; }
-        .place-rough-hint b { display: block; font-size: 14px; color: #ffffff; }
-        .place-rough-hint span { display: block; font-size: 12.5px; line-height: 1.5; color: #cbd5e1; margin-top: 2px; }
-        .place-opt-other { grid-column:1 / -1; min-height:42px; font-size:13px; font-weight:700; }
+        .place-opt-text { flex:1; min-width:0; }
+        .place-opt-name { display:block; font-size:15px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+        .place-opt-meta { display:flex; flex-wrap:wrap; gap:0 8px; margin-top:2px; font-size:13px; color:#b6bbc9; }
+        .place-opt-dot { flex:none; width:24px; height:24px; border-radius:50%; border:2px solid #7d8294; box-sizing:border-box; }
+        .place-opt.is-picked .place-opt-dot { border:7px solid #ff6b00; background:#ffffff; }
+        .place-opt-note { padding:14px 0; font-size:13px; color:#b6bbc9; border-bottom:1px solid rgba(255,255,255,0.1); }
+        .place-rough-hint { background:rgba(255, 107, 0, 0.12); border:1px solid rgba(255, 107, 0, 0.55); border-radius:12px; padding:10px 14px; margin-bottom:12px; }
+        .place-rough-hint b { display:block; font-size:14px; color:#ffffff; }
+        .place-rough-hint span { display:block; font-size:13px; line-height:1.5; color:#cbd5e1; margin-top:2px; }
+        /* Delivery address in three steps: pin on the map, name of the place, and the number for private houses.
+           --sheet-h / --sheet-b follow the keyboard (fitMapSheetToKeyboard) */
+        #sheet-map { height:var(--sheet-h, 100%); max-height:none; bottom:var(--sheet-b, 0px); padding:env(safe-area-inset-top, 0px) 0 0; border-radius:0; border-top:0; display:flex; flex-direction:column; overflow:hidden; }
+        #sheet-map:not([data-step="map"]) .in-map, #sheet-map:not([data-step="place"]) .in-place,
+        #sheet-map:not([data-step="house"]) .in-house, #sheet-map[data-step="map"] .after-map { display:none !important; }
+        #backdrop.no-blur { background:#181920; }
+        .map-step-head { flex:none; display:flex; align-items:center; gap:10px; min-height:62px; padding:10px 14px; background:#161822; border-bottom:1px solid rgba(255,255,255,0.08); position:relative; z-index:2200; box-sizing:border-box; }
+        .map-step-back { flex:none; width:40px; height:40px; padding:0; border:0; background:none; display:grid; place-items:center; color:#ffffff; cursor:pointer; }
+        .map-step-title { font-size:17px; font-weight:700; color:#ffffff; }
+        .map-step-body { flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:4px 16px 12px; }
+        .map-step-foot { flex:none; padding:14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background:#181920; position:relative; z-index:2000; }
+        .map-step-foot .btn-green-action { font-family:var(--font-thai); width:100%; height:52px; font-size:16px; font-weight:700; touch-action:manipulation; }
+        .map-sum { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; margin-bottom:12px; }
+        .map-sum-text { min-width:0; flex:1; }
+        .map-sum-name { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:15px; font-weight:700; line-height:1.4; color:#ffffff; overflow-wrap:anywhere; }
+        .map-sum-sub { font-size:13px; color:#b6bbc9; line-height:1.45; }
+        .map-fee { flex:none; font-family:var(--font-num); font-size:22px; font-weight:700; color:#ff8a3d; }
+        .map-fee.is-text { font-family:var(--font-thai); font-size:13px; font-weight:400; color:#b6bbc9; }
+        .map-link { flex:none; border:0; background:none; padding:10px 0; font-family:var(--font-thai); font-size:14px; font-weight:700; color:#ff8a3d; cursor:pointer; }
+        .map-step-field { font-family:var(--font-thai); width:100%; height:48px; padding:0 14px; font-size:16px; color:#ffffff; background:var(--bg-surface-subtle); border:1.5px solid rgba(255,255,255,0.28); border-radius:12px; box-sizing:border-box; }
+        .map-step-error { font-size:13px; line-height:1.5; color:#ff9a9a; margin-bottom:10px; }
+        .map-step-error:empty { display:none; }
+        .map-step-label { display:block; margin:14px 0 6px; font-size:14px; font-weight:700; color:#ffffff; }
+        .map-loading { position:absolute; inset:0; z-index:900; display:grid; place-items:center; background:#eef0ea; color:#3f4450; font-size:14px; font-weight:600; pointer-events:none; }
+        .map-loading.is-done { display:none; }
+        #sheet-map #map-container { background:#eef0ea; }
+        #sheet-map .map-search-results-list { max-height:min(420px, calc(var(--sheet-h, 100vh) - 90px)); }
         .map-search-item:hover, .map-search-item:active {
             background: #252b3d;
             color: #ff6b00 !important;
@@ -2791,17 +2817,6 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-        }
-        .map-pin-speech-bubble {
-            background: #ff6b00;
-            color: #ffffff;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 4px 10px;
-            border-radius: 12px;
-            white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(255, 107, 0, 0.4);
-            margin-bottom: 4px;
         }
         .map-pin-svg-icon {
             width: 36px;
@@ -3063,7 +3078,7 @@
         }
         /* On the map, stay clear of the search box */
         body:has(#sheet-map.open) .toast-notify {
-            top: calc(6vh + 74px);
+            top: 74px;
         }
         .toast-notify.show {
             transform: translateX(-50%) translateY(0);
@@ -4720,7 +4735,7 @@
                             <svg class="svg-icon-sm" viewBox="0 0 24 24" style="color:#6b7280;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                             <div>
                                 <div style="font-size:13.5px; font-weight:800; color:#ffffff;">เวอร์ชันระบบ</div>
-                                <div style="font-size:11px; color:#6b7280; margin-top:2px;">v2.6.1 (vaporselfservice)</div>
+                                <div style="font-size:11px; color:#6b7280; margin-top:2px;">v2.7.0 (vaporselfservice)</div>
                             </div>
                         </div>
                         <span style="font-size:11px; color:#ff6b00; font-weight:800;">ล่าสุด</span>
@@ -5069,70 +5084,80 @@
     </button>
 </div>
 
-<!-- 3. MAP PINNING MODAL (IMAGE 1: ค้นหาที่อยู่หรือชื่ออาคาร + ปักหมุดกลางจอ + ยืนยันหมุด) -->
-<div class="bottom-sheet" id="sheet-map" style="max-height:96vh; height:94vh; display:flex; flex-direction:column; padding:0; overflow:hidden; border-radius:20px 20px 0 0;">
-    <!-- Top Search Header with Back Button (Image 1) -->
-    <div style="padding:12px 16px 10px; display:flex; align-items:center; gap:10px; background:#161822; border-bottom:1px solid rgba(255,255,255,0.08); z-index:2200; position:relative; flex-shrink:0;">
-        <button onclick="closeMapSheetToParent()" style="background:none; border:none; cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center;">
-            <svg class="svg-icon" viewBox="0 0 24 24" style="color:#ffffff;"><polyline points="15 18 9 12 15 6"/></svg>
+<!-- 3. DELIVERY ADDRESS IN THREE STEPS: pin on the map > name of the place > number, for private houses only -->
+<div class="bottom-sheet" id="sheet-map" data-step="map">
+    <div class="map-step-head in-map">
+        <button type="button" class="map-step-back" onclick="closeMapSheetToParent()" aria-label="ปิดแผนที่">
+            <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div style="flex:1; position:relative;">
-            <input type="text" id="map-search-input" class="map-search-input" style="background:#1c202d; border:1px solid rgba(255,255,255,0.15); color:#ffffff; height:40px; border-radius:12px; padding:0 36px 0 12px; font-size:13px;" placeholder="ค้นหาโรงแรม คอนโด หมู่บ้าน คาเฟ่ ในเชียงใหม่" oninput="debounceSearchPlace(this.value)">
+            <input type="text" id="map-search-input" class="map-search-input" style="background:#1c202d; border:1px solid rgba(255,255,255,0.15); color:#ffffff; height:42px; border-radius:12px; padding:0 36px 0 12px; font-size:16px;" placeholder="ค้นหาชื่อที่พัก" aria-label="ค้นหาชื่อที่พัก" autocomplete="off" oninput="debounceSearchPlace(this.value)">
             <svg class="svg-icon-sm" viewBox="0 0 24 24" style="position:absolute; right:12px; top:12px; color:#9ca3af; pointer-events:none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <div id="map-search-results" class="map-search-results-list" style="background:#1c202d; border:1px solid rgba(255,255,255,0.15); color:#ffffff; z-index:2300;"></div>
         </div>
     </div>
+    <div class="map-step-head after-map">
+        <button type="button" class="map-step-back" onclick="mapStepBack()" aria-label="ย้อนกลับ">
+            <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="map-step-title in-place">ส่งที่ไหน?</div>
+        <div class="map-step-title in-house">ที่อยู่ของคุณ</div>
+    </div>
 
-    <!-- Map Area with Fixed Center Pin & Floating GPS Button -->
-    <div style="flex:1; position:relative; width:100%; min-height:190px;">
+    <!-- Step 1: the pin stays in the middle, the map moves -->
+    <div class="in-map" style="flex:1; position:relative; width:100%; min-height:0;">
         <div id="map-container" style="width:100%; height:100%;"></div>
-
-        <!-- Center Pin Overlay (Image 1) -->
+        <div id="map-loading" class="map-loading">กำลังโหลดแผนที่...</div>
         <div class="map-center-pin-overlay">
-            <div class="map-pin-speech-bubble">ย้ายหมุดไปที่อยู่จัดส่ง</div>
             <svg class="map-pin-svg-icon" viewBox="0 0 24 24" fill="#ff6b00"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
         </div>
-
-        <!-- Floating Locate GPS Button at bottom right -->
-        <button onclick="locateCurrentGPS()" type="button" style="position:absolute; right:16px; bottom:30px; z-index:1000; width:46px; height:46px; border-radius:50%; background:var(--bg-surface); border:1px solid var(--border-main); box-shadow:0 4px 14px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; cursor:pointer;">
+        <button onclick="locateCurrentGPS()" type="button" aria-label="ไปตำแหน่งของฉัน" style="position:absolute; right:14px; bottom:34px; z-index:1000; width:48px; height:48px; border-radius:50%; background:var(--bg-surface); border:1px solid var(--border-main); box-shadow:0 4px 14px rgba(0,0,0,0.15); display:flex; align-items:center; justify-content:center; cursor:pointer;">
             <svg class="svg-icon" viewBox="0 0 24 24" style="color:#ffffff;"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
         </button>
     </div>
-
-    <!-- Bottom Pin Location Summary Card (Image 1) -->
-    <div style="background:var(--bg-surface); border-top:1px solid var(--border-main); padding:12px 16px calc(16px + env(safe-area-inset-bottom, 24px)); box-shadow:0 -4px 18px rgba(0,0,0,0.08); z-index:2000; flex:0 1 60%; min-height:0; display:flex; flex-direction:column; position:relative; pointer-events:auto;">
-        <div id="map-card-scroll" style="flex:1; overflow-y:auto; min-height:0; -webkit-overflow-scrolling:touch; margin-bottom:10px;">
-        <!-- Calculated Delivery Fee Preview Box -->
-        <div id="map-delivery-fee-card" style="background:var(--bg-surface-subtle); border:1.5px solid #ff6b00; border-radius:12px; padding:10px 14px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <div style="font-size:13px; font-weight:900; color:#ffffff;" id="map-delivery-fee-title">ค่าส่งด่วน ฿30</div>
-                <div style="font-size:11px; color:#475569; font-weight:700; margin-top:2px;" id="map-delivery-dist-time">ส่งด่วนถึงที่หมาย 1-3 ชั่วโมง</div>
+    <div class="map-step-foot in-map">
+        <div id="map-step-hint"></div>
+        <div class="map-sum">
+            <div class="map-sum-text">
+                <div class="map-sum-name" id="map-pin-address"></div>
+                <div class="map-sum-sub" id="map-pin-sub">ไรเดอร์จะไปตามหมุดนี้</div>
             </div>
-            <div style="font-size:18px; font-weight:900; color:#ff6b00; font-family:var(--font-num);" id="map-delivery-fee-badge">฿30</div>
+            <div class="map-fee" id="map-delivery-fee-badge" aria-live="polite"></div>
         </div>
+        <button type="button" class="btn-green-action" id="btn-map-confirm-action" onclick="mapStepNext()">ส่งตรงนี้</button>
+    </div>
 
-        <!-- Which place is it? Names around the pin, one tap to choose -->
-        <div id="map-place-picker" style="margin:10px 0 12px;">
-            <div style="font-size:15px; font-weight:900; color:#ffffff;"><span>ส่งที่ไหน? แตะเลือกชื่อสถานที่</span> <span style="color:#ff6b00;">*</span></div>
-            <div id="map-place-options" class="place-opt-grid" style="margin-top:8px;"></div>
-            <input type="text" id="pin-place-name-input" oninput="showUnitStar()" class="form-text-input" maxlength="60" aria-label="ชื่อสถานที่" placeholder="ชื่อหมู่บ้าน ซอย หรือชื่อที่พัก" style="display:none; margin-top:8px; height:42px; font-size:13px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
-        </div>
-        <div>
-            <div id="pin-address-detail-input-wrap" style="display:block;">
-                <label for="pin-address-detail-input" style="display:block; font-size:13px; font-weight:800; color:#ffffff; margin-bottom:5px;"><span>เลขที่บ้าน</span> <span id="pin-unit-star" style="color:#ff6b00;">*</span></label>
-                <input type="text" id="pin-address-detail-input" class="form-text-input" placeholder="เช่น 99/12 ซอย 3" style="height:40px; font-size:12.5px; background:var(--bg-surface-subtle); border:1.5px solid rgba(255, 107, 0, 0.5); color:#ffffff; border-radius:10px; padding:0 12px; width:100%; box-sizing:border-box;">
-                <div style="font-size:12px; color:#cbd5e1; line-height:1.45; margin-top:5px;">หอพัก คอนโด โรงแรม ใส่แค่ชื่อที่พักก็พอ ช่องนี้เว้นว่างหรือใส่ * ได้</div>
+    <!-- Step 2: which place is it? -->
+    <div class="map-step-body in-place">
+        <div class="map-sum" style="margin:0; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
+            <div class="map-sum-text">
+                <div class="map-sum-name" id="map-place-address"></div>
+                <div class="map-sum-sub" id="map-place-fee"></div>
             </div>
+            <button type="button" class="map-link" onclick="setMapStep('map')">ย้ายหมุด</button>
         </div>
-        <div style="margin-top:14px; font-size:14px; font-weight:900; color:#ffffff;">ตำแหน่งหมุด</div>
-        <div style="font-size:11.5px; color:#9ca3af; margin-top:2px;">ไรเดอร์จะไปตามหมุดที่คุณปัก</div>
-        <div style="font-size:12.5px; color:#e2e8f0; font-weight:700; line-height:1.4; margin:6px 0 4px;" id="map-pin-address">
-            กำลังดึงที่อยู่จากพิกัด...
+        <div class="map-sum-sub" style="margin:16px 0 2px;">แตะเลือกชื่อสถานที่</div>
+        <div id="map-place-options"></div>
+    </div>
+    <div class="map-step-foot in-place">
+        <div class="map-step-error" id="place-step-error" aria-live="polite"></div>
+        <button type="button" class="btn-green-action" onclick="confirmPlaceStep()">ยืนยันที่อยู่จัดส่ง</button>
+    </div>
+
+    <!-- Step 3: private houses and villages. No map here, so the fields stay in view above the keyboard -->
+    <div class="map-step-body in-house">
+        <div id="house-place-name" class="map-sum-name" style="margin-top:14px;"></div>
+        <div id="house-name-wrap">
+            <label class="map-step-label" for="pin-place-name-input">ชื่อหมู่บ้าน ซอย หรือชื่อที่พัก</label>
+            <input type="text" id="pin-place-name-input" class="map-step-field" maxlength="60" autocomplete="off" enterkeyhint="next" oninput="showUnitStar(); showStepError('')" onkeydown="if (event.key === 'Enter') document.getElementById('pin-address-detail-input').focus()">
         </div>
-        </div>
-        <button type="button" class="btn-green-action" id="btn-map-confirm-action" onclick="confirmPinLocation()" style="flex-shrink:0; font-size:15px; font-weight:900; height:48px; position:relative; z-index:2001; pointer-events:auto; touch-action:manipulation;">
-            ยืนยันที่อยู่จัดส่ง
-        </button>
+        <label class="map-step-label" for="pin-address-detail-input"><span>เลขที่บ้าน</span> <span id="pin-unit-star" style="color:#ff8a3d;">*</span></label>
+        <input type="text" id="pin-address-detail-input" class="map-step-field" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="เช่น 99/12" oninput="showStepError('')" onkeydown="if (event.key === 'Enter') confirmPinLocation()">
+        <div class="map-sum-sub" id="house-unit-hint" style="margin-top:8px;">ไม่ต้องบอกเลขห้อง ถ้าเป็นหอพักหรือคอนโด ใส่ * แทนได้</div>
+    </div>
+    <div class="map-step-foot in-house">
+        <div class="map-step-error" id="house-step-error" aria-live="polite"></div>
+        <button type="button" class="btn-green-action" onclick="confirmPinLocation()">ยืนยันที่อยู่จัดส่ง</button>
     </div>
 </div>
 
@@ -9557,6 +9582,14 @@
         if (!c || typeof c.lat !== 'number' || typeof c.lng !== 'number') return;
         if (typeof isDefaultMapCenter === 'function' && isDefaultMapCenter(c)) return;
 
+        const known = knownFeeQuote(c.lat, c.lng);
+        if (known) {
+            window.isExpressOutOfZone = known.isOutOfZone;
+            expressFee = known.isOutOfZone ? 0 : known.fee;
+            if (typeof updateCartUI === 'function') updateCartUI();
+            return;
+        }
+
         // 1. Instant dynamic distance & fee calculation using store criteria (25 THB base + 5 THB/extra km + 15% markup)
         if (typeof calculateEstimatedDeliveryFee === 'function') {
             const est = calculateEstimatedDeliveryFee(c.lat, c.lng);
@@ -9579,6 +9612,7 @@
             });
             const data = await res.json();
             if (data && data.success && typeof data.fee === 'number') {
+                lastFeeQuote = { lat: c.lat, lng: c.lng, fee: data.fee, isOutOfZone: !!data.isOutOfZone, at: Date.now() };
                 expressFee = data.fee;
                 window.isExpressOutOfZone = Boolean(data.isOutOfZone);
                 if (typeof updateCartUI === 'function') updateCartUI();
@@ -13217,6 +13251,7 @@
     let nearbyPlaceOptions = [];
     let nearbyPlacesSeq = 0;
     let nearbyPlacesTimer = null;
+    let nearbyPlacesFor = null;    // the spot nearbyPlaceOptions was fetched for; null = on its way
 
     function escPlaceText(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -13229,81 +13264,187 @@
         if (selectedPlace && getGeoDistanceMeters(selectedPlace.lat, selectedPlace.lng, lat, lng) > (selectedPlace.rough ? 800 : selectedPlace.type === 'village' ? 400 : 150)) {
             selectedPlace = null;
         }
+        if (nearbyPlacesFor && nearbyPlacesFor.lang === getLanguage() && getGeoDistanceMeters(nearbyPlacesFor.lat, nearbyPlacesFor.lng, lat, lng) < 5) return renderPlaceOptions();
         const seq = ++nearbyPlacesSeq;
         clearTimeout(nearbyPlacesTimer);
-        if (!hasConfirmedPin()) {
-            nearbyPlaceOptions = [];
-            renderPlaceOptions('nopin');
-            return;
-        }
+        nearbyPlaceOptions = []; // the names of the last spot would be wrong here
+        nearbyPlacesFor = null;
         renderPlaceOptions();
+        if (!hasConfirmedPin()) return;
         nearbyPlacesTimer = setTimeout(() => {
             fetch(`${window.API_BASE}/api/selfservice/nearby-places?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${getLanguage()}`)
                 .then(r => (r.ok ? r.json() : null))
                 .catch(() => null)
                 .then(data => {
                     if (seq !== nearbyPlacesSeq) return;
-                    nearbyPlaceOptions = data && Array.isArray(data.places) ? data.places.slice(0, 4) : [];
+                    nearbyPlaceOptions = data && Array.isArray(data.places) ? data.places.slice(0, 5) : [];
+                    nearbyPlacesFor = { lat, lng, lang: getLanguage() };
                     renderPlaceOptions();
                 });
         }, 350);
     }
 
-    function renderPlaceOptions(state) {
+    function renderPlaceOptions() {
         const box = document.getElementById('map-place-options');
-        const input = document.getElementById('pin-place-name-input');
         if (!box) return;
-        if (input) input.style.display = placeIsOther && state !== 'nopin' ? 'block' : 'none';
         showUnitStar();
-        if (state === 'nopin') {
-            box.innerHTML = `<div style="grid-column:1 / -1; background:#1c202d; border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:12px 14px;">
-                <div style="font-size:14px; font-weight:800; color:#ffffff;">${gpsFailed ? 'ยังหาตำแหน่งของคุณไม่เจอ ไม่เป็นไร' : 'เริ่มจากบอกเราว่าส่งที่ไหน'}</div>
-                <div style="font-size:12.5px; line-height:1.55; color:#cbd5e1; margin-top:3px;">พิมพ์ชื่อที่พักในช่องค้นหา หรือเลื่อนแผนที่ให้หมุดตรงจุดส่ง</div>
-            </div>`;
-            return;
-        }
-        const card = (p, picked, click) => `
-            <button type="button" class="place-opt${picked ? ' is-picked' : ''}" aria-pressed="${picked}" onclick="${click}">
-                <span class="place-opt-name">${escPlaceText(p.name)}</span>
-                <span class="place-opt-meta">
-                    ${(p.type_label || p.label) ? `<span>${escPlaceText(p.type_label || p.label)}</span>` : ''}
-                    ${Number.isFinite(p.distance_m) ? `<span>${p.distance_m > 0 ? `ห่างหมุด ${p.distance_m} ม.` : 'ตรงหมุด'}</span>` : ''}
-                </span>
-            </button>`;
-        const inList = selectedPlace && nearbyPlaceOptions.some(p => p.name === selectedPlace.name);
-        const roughHint = currentPinSource === 'search_rough' && selectedPlace ? `<div class="place-rough-hint">
+        const hint = document.getElementById('map-step-hint');
+        if (hint) hint.innerHTML = currentPinSource === 'search_rough' && selectedPlace ? `<div class="place-rough-hint">
                 <b>อีกนิดเดียว เลื่อนแผนที่ให้หมุดตรงตึกของคุณ</b>
                 <span>เรารู้จักที่นี่ แต่จุดบนแผนที่ยังเป็นแค่บริเวณใกล้เคียง</span>
             </div>` : '';
-        box.innerHTML = roughHint + (selectedPlace && !inList ? card(selectedPlace, true, 'pickPlaceOption(-1)') : '')
-            + nearbyPlaceOptions.map((p, i) => card(p, !!selectedPlace && p.name === selectedPlace.name, `pickPlaceOption(${i})`)).join('')
-            + `<button type="button" class="place-opt place-opt-other${placeIsOther ? ' is-picked' : ''}" aria-pressed="${placeIsOther}" onclick="pickOtherPlace()">บ้านทั่วไป / ไม่มีชื่อในรายการ</button>`;
+        const row = (p, picked, click) => `
+            <button type="button" class="place-opt${picked ? ' is-picked' : ''}" aria-pressed="${picked}" onclick="${click}">
+                <span class="place-opt-text">
+                    <span class="place-opt-name">${escPlaceText(p.name)}</span>
+                    <span class="place-opt-meta">
+                        ${(p.type_label || p.label) ? `<span>${escPlaceText(p.type_label || p.label)}</span>` : ''}
+                        ${Number.isFinite(p.distance_m) ? `<span>${p.distance_m > 0 ? `ห่างหมุด ${p.distance_m} ม.` : 'ตรงหมุด'}</span>` : ''}
+                    </span>
+                </span>
+                <span class="place-opt-dot"></span>
+            </button>`;
+        const inList = selectedPlace && nearbyPlaceOptions.some(p => p.name === selectedPlace.name);
+        const note = !nearbyPlacesFor ? 'กำลังหาชื่อที่พักใกล้หมุด...' : (!nearbyPlaceOptions.length && !selectedPlace) ? 'แถวนี้ยังไม่มีชื่อที่พักในระบบ กรอกเองได้เลย' : '';
+        box.innerHTML = (selectedPlace && !inList ? row(selectedPlace, true, '') : '')
+            + nearbyPlaceOptions.map((p, i) => row(p, !!selectedPlace && p.name === selectedPlace.name, `pickPlaceOption(${i})`)).join('')
+            + (note ? `<div class="place-opt-note">${note}</div>` : '')
+            + `<button type="button" class="place-opt" onclick="pickOtherPlace()">
+                <span class="place-opt-text">
+                    <span class="place-opt-name">บ้าน หรือไม่มีชื่อในนี้</span>
+                    <span class="place-opt-meta">กรอกหมู่บ้านหรือซอย และเลขที่บ้าน</span>
+                </span>
+                <svg class="svg-icon" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>`;
     }
 
-    // Tapping the chosen one again takes the choice back
     function pickPlaceOption(i) {
         const p = nearbyPlaceOptions[i];
+        if (!p) return;
         placeIsOther = false;
-        selectedPlace = (!p || (selectedPlace && selectedPlace.name === p.name)) ? null
-            : { name: p.name, type: p.type, label: p.type_label || '', lat: currentPinnedCoords.lat, lng: currentPinnedCoords.lng };
-        if (selectedPlace) dropOldUnit(selectedPlace.name);
+        selectedPlace = { name: p.name, type: p.type, label: p.type_label || '', lat: currentPinnedCoords.lat, lng: currentPinnedCoords.lng };
+        dropOldUnit(selectedPlace.name);
+        showStepError('');
         renderPlaceOptions();
     }
 
     function pickOtherPlace() {
-        placeIsOther = !placeIsOther;
-        if (placeIsOther) selectedPlace = null;
+        placeIsOther = true;
+        selectedPlace = null;
+        dropOldUnit('');
+        const input = document.getElementById('pin-place-name-input');
+        if (input && !input.value.trim()) input.value = streetOfPin();
         renderPlaceOptions();
-        if (placeIsOther) {
-            dropOldUnit('');
-            const input = document.getElementById('pin-place-name-input');
-            if (input) input.focus();
+        setMapStep('house');
+    }
+
+    // Soi or road of the pin, offered as the name for a private house; '' when the label starts with something else
+    function streetOfPin() {
+        const el = document.getElementById('map-pin-address');
+        const first = String(pinAddressShown && el ? el.textContent : '').split(',')[0].trim();
+        return /^(ซอย|ซ\.|ถนน|ถ\.|หมู่บ้าน)|\b(soi|road|rd|alley|village)\b/i.test(first) ? first.slice(0, 60) : '';
+    }
+
+    /* ---- The three steps ---- */
+    function setMapStep(step) {
+        const sheet = document.getElementById('sheet-map');
+        if (!sheet) return;
+        if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+        sheet.dataset.step = step;
+        showStepError('');
+        if (step === 'map' && mapInstance) mapInstance.invalidateSize({ animate: false });
+        if (step === 'house') {
+            const place = document.getElementById('house-place-name');
+            if (place) place.textContent = selectedPlace ? selectedPlace.name : '';
+            document.getElementById('house-name-wrap').style.display = selectedPlace ? 'none' : 'block';
+            const inVillage = !!selectedPlace && (selectedPlace.type === 'village' || VILLAGE_NAME_RE.test(selectedPlace.name));
+            document.getElementById('house-unit-hint').style.display = inVillage ? 'none' : 'block';
+            showUnitStar();
+            const name = document.getElementById('pin-place-name-input');
+            (selectedPlace || name.value.trim() ? document.getElementById('pin-address-detail-input') : name).focus({ preventScroll: true });
         }
+    }
+
+    function showStepError(msg) {
+        ['place-step-error', 'house-step-error'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = msg; });
+    }
+
+    function mapStepBack() {
+        setMapStep(document.getElementById('sheet-map').dataset.step === 'house' ? 'place' : 'map');
+    }
+
+    let nextWhenFeeReady = false; // "ส่งตรงนี้" pressed while the fee was still being worked out
+    function mapStepNext() {
+        // The map starts at a default point; it is never accepted as the delivery pin
+        if (!hasConfirmedPin()) return showToast('ยังไม่ได้เลือกจุดส่ง พิมพ์ชื่อที่พักหรือเลื่อนแผนที่ก่อนนะ');
+        if (currentPinSource === 'search_rough') return showToast('เลื่อนแผนที่ให้หมุดตรงตึกของคุณก่อนนะ ไรเดอร์จะได้ไปถูกที่');
+        if (mapFeePending) {
+            nextWhenFeeReady = true;
+            document.getElementById('btn-map-confirm-action').textContent = 'กำลังคิดค่าส่ง...';
+            return;
+        }
+        if (!window.isExpressOutOfZone) setMapStep('place');
+    }
+
+    function confirmPlaceStep() {
+        if (placeIsOther && !selectedPlace) return setMapStep('house');
+        if (!selectedPlace) return showStepError('แตะเลือกชื่อสถานที่ก่อนนะ ถ้าไม่มีในรายการ กด "บ้าน หรือไม่มีชื่อในนี้"');
+        if (houseNumberNeeded(selectedPlace.name, selectedPlace.type)) return setMapStep('house');
+        confirmPinLocation();
+    }
+
+    // A phone keyboard takes half the screen. The sheet keeps to the part that is left, so the field and its button stay in view
+    function fitMapSheetToKeyboard() {
+        const vv = window.visualViewport;
+        const sheet = document.getElementById('sheet-map');
+        if (!vv || !sheet) return;
+        const full = document.documentElement.clientHeight;
+        const covered = sheet.classList.contains('open') && full - vv.height > 80 && vv.scale < 1.05;
+        if (!covered) {
+            sheet.style.removeProperty('--sheet-h');
+            sheet.style.removeProperty('--sheet-b');
+            return;
+        }
+        sheet.style.setProperty('--sheet-h', `${Math.round(vv.height)}px`);
+        sheet.style.setProperty('--sheet-b', `${Math.max(0, Math.round(full - vv.height - vv.offsetTop))}px`);
+    }
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitMapSheetToKeyboard);
+        window.visualViewport.addEventListener('scroll', fitMapSheetToKeyboard);
+    }
+
+    // Fee under the map: a number once it is certain, words until then
+    let mapFeePending = false;
+    function showMapFee(state, fee) {
+        mapFeePending = state === 'pending';
+        const text = { ready: `฿${fee}`, pending: 'กำลังคิดค่าส่ง', out: 'อยู่นอกพื้นที่ส่งด่วน', none: '' }[state];
+        const badge = document.getElementById('map-delivery-fee-badge');
+        if (badge) { badge.textContent = text; badge.classList.toggle('is-text', state !== 'ready'); }
+        const copy = document.getElementById('map-place-fee');
+        if (copy) copy.textContent = state === 'ready' ? `ค่าส่งด่วน ฿${fee}` : text;
+        const btn = document.getElementById('btn-map-confirm-action');
+        if (btn) {
+            btn.disabled = state === 'out';
+            btn.style.opacity = state === 'out' ? '0.55' : '1';
+            btn.style.cursor = state === 'out' ? 'not-allowed' : 'pointer';
+            btn.textContent = state === 'out' ? 'อยู่นอกพื้นที่ให้บริการส่งด่วน' : 'ส่งตรงนี้';
+        }
+        const go = nextWhenFeeReady && state === 'ready';
+        nextWhenFeeReady = false;
+        if (go) mapStepNext();
+    }
+
+    let pinAddressLang = '';
+    let pinAddressShown = false; // the line holds a real address, not a "loading" or "tell us where" text
+    function showPinAddress(text, real) {
+        pinAddressShown = !!real;
+        ['map-pin-address', 'map-place-address'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = text; });
     }
 
     /* ---- A rider address needs the name of the place, and for a private house its number.
        Room numbers are private and never asked for: at a dorm, condo or hotel the name is enough ---- */
     const NAME_IS_ENOUGH_TYPES = ['hotel', 'apartment', 'dorm', 'condo', 'restaurant', 'cafe', 'coworking'];
+    const NO_NAME_RE = /^(ที่|ของ)?\s*(บ้าน|บ้านผม|บ้านฉัน|บ้านเรา|หอ|หอพัก|คอนโด|ห้อง|ห้องพัก|โรงแรม|ที่พัก|หมู่บ้าน|ซอย|ถนน|home|my home|house|condo|hotel|dorm|room|village|soi)\s*$/i;
     const VILLAGE_NAME_RE = /หมู่บ้าน|\bvillage\b/i;
     const BUILDING_NAME_RE = /คอนโด|\bcondo|หอพัก|^หอ(?!ม)|อพาร์ท|อพาร์ต|อพาท|\bapartment|แมนชั่น|\bmansion|โรงแรม|\bhotel|โฮสเทล|\bhostel|เกสต์?เฮ้?าส์|guest\s?house|รีสอร์[ทต]|\bresort|เรสซิเดน|\bresidence|\bdorm/i;
 
@@ -13350,6 +13491,7 @@
         if (isSchoolName(place)) return { field: 'place', msg: SCHOOL_BLOCKED_MSG };
         if (isSchoolName(unit)) return { field: 'unit', msg: SCHOOL_BLOCKED_MSG };
         if (!/[A-Za-z\u0E00-\u0E7F]{2}/.test(place) && !/\p{L}{2}/u.test(place)) return { field: 'place', msg: 'ใส่ชื่อสถานที่ก่อนนะ ถ้าเป็นบ้าน ใส่ชื่อหมู่บ้านหรือซอยได้' };
+        if (NO_NAME_RE.test(place)) return { field: 'place', msg: 'บอกชื่อด้วยนะ เช่น ชื่อหมู่บ้านหรือซอย ไรเดอร์จะได้ไปถูกที่' };
         if (!houseNumberNeeded(place, type) || /[0-9\u0E50-\u0E59]/.test(unit)) return null;
         const inVillage = type === 'village' || VILLAGE_NAME_RE.test(place);
         if (unit === '*' && !inVillage) return null; // a dorm or hotel whose name does not say so
@@ -13498,12 +13640,18 @@
             .catch(e => console.warn('Home names:', e && e.message));
     }
 
+    function hideMapLoading() {
+        const el = document.getElementById('map-loading');
+        if (el) el.classList.add('is-done');
+    }
+
     function addBasemap(map) {
         let settled = false;
         let undo = () => {};
         let pictures = null;
         const showPictures = (why) => {
             console.warn('Basemap fallback:', why);
+            hideMapLoading();
             if (!pictures) pictures = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_CREDIT }).addTo(map);
         };
         const usePictures = (why) => {
@@ -13525,7 +13673,7 @@
                 // now and then; the wider margin covers the edges in between. Drawing in the same step as the shift
                 // keeps the picture from jumping back and forth on slow phones.
                 const SmoothLayer = L.MaplibreGL.extend({
-                    options: { updateInterval: 120, padding: 0.25 },
+                    options: { updateInterval: 180, padding: 0.15 },
                     _update: function (e) {
                         L.MaplibreGL.prototype._update.call(this, e);
                         if (this._map && this._glMap && !this._zooming) this._glMap.redraw();
@@ -13533,8 +13681,8 @@
                 });
                 const layer = new SmoothLayer({
                     style: simplifyBasemapStyle(style),
-                    // Phones report 3x screens: drawing at 2x looks the same on a map and is less than half the work
-                    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+                    // Phones report 3x screens: drawing at 1.75x looks nearly the same on a map and is a third of the work
+                    pixelRatio: Math.min(window.devicePixelRatio || 1, 1.75),
                     fadeDuration: 0,
                     attribution: '<a href="https://www.maptoolkit.com/copyright/" target="_blank" rel="noopener">&copy; Maptoolkit</a> ' + OSM_CREDIT
                 }).addTo(map);
@@ -13561,6 +13709,7 @@
                     if (settled) return;
                     settled = true;
                     clearTimeout(slow);
+                    hideMapLoading();
                     if (pictures) map.removeLayer(pictures);
                     const gl = layer.getMaplibreMap();
                     addHomeNames(gl);
@@ -13584,10 +13733,8 @@
         document.getElementById('backdrop').classList.add('open', 'no-blur');
         document.getElementById('sheet-map').classList.add('open');
 
-        const confirmBtn = document.getElementById('btn-map-confirm-action');
-        if (confirmBtn) {
-            confirmBtn.textContent = (parent === 'home') ? 'สั่งสินค้าเลย' : 'ยืนยันที่อยู่จัดส่ง';
-        }
+        nextWhenFeeReady = false;
+        setMapStep('map');
 
         // Pre-fill house number / address detail if previously entered
         const pinDetailInput = document.getElementById('pin-address-detail-input');
@@ -13630,35 +13777,15 @@
                     }).observe(mapInstance.getContainer());
                 }
 
-                mapInstance.on('drag', function() {
+                mapInstance.on('dragstart', function() {
                     currentPinSource = 'map_drag';
-                    const now = Date.now();
-                    if (now - lastDragEstTime > 60) {
-                        lastDragEstTime = now;
-                        const center = mapInstance.getCenter();
-                        const est = calculateEstimatedDeliveryFee(center.lat, center.lng);
-                        const shown = est.isOutOfZone ? 'out' : est.fee;
-                        if (shown === lastDragShown) return;
-                        lastDragShown = shown;
-                        const mapFeeTitle = document.getElementById('map-delivery-fee-title');
-                        const mapFeeBadge = document.getElementById('map-delivery-fee-badge');
-                        const mapDistTime = document.getElementById('map-delivery-dist-time');
-                        if (est.isOutOfZone) {
-                            if (mapFeeTitle) { mapFeeTitle.textContent = 'อยู่นอกพื้นที่ให้บริการ'; mapFeeTitle.style.color = '#ef4444'; }
-                            if (mapFeeBadge) { mapFeeBadge.textContent = 'อยู่นอกพื้นที่'; mapFeeBadge.style.color = '#ef4444'; }
-                            if (mapDistTime) { mapDistTime.textContent = 'จัดส่งด่วนเฉพาะในตัวเมืองเชียงใหม่และหนองหอย (ไม่เกิน 15 กม.)'; mapDistTime.style.color = '#94a3b8'; }
-                        } else {
-                            if (mapFeeTitle) { mapFeeTitle.textContent = `ค่าส่งด่วน ฿${est.fee}`; mapFeeTitle.style.color = '#ffffff'; }
-                            if (mapFeeBadge) { mapFeeBadge.textContent = `฿${est.fee}`; mapFeeBadge.style.color = '#ff6b00'; }
-                            if (mapDistTime) { mapDistTime.textContent = 'ส่งด่วนถึงที่หมาย 1-3 ชั่วโมง'; mapDistTime.style.color = '#475569'; }
-                        }
-                    }
+                    nextWhenFeeReady = false;
+                    showMapFee('pending');
                 });
                 mapInstance.on('dragend', function() {
                     currentPinSource = 'map_drag';
                 });
                 mapInstance.on('moveend', function() {
-                    lastDragShown = null;
                     const center = mapInstance.getCenter();
                     onCenterPinMoved(center.lat, center.lng);
                 });
@@ -13685,7 +13812,7 @@
                     (err) => {
                         console.warn('GPS location request:', err);
                         gpsFailed = true;
-                        if (!hasConfirmedPin()) renderPlaceOptions('nopin');
+                        if (!hasConfirmedPin()) showNoPinYet();
                     },
                     { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
                 );
@@ -13713,8 +13840,17 @@
     const STORE_ORIGIN_COORDS = { lat: 18.80019, lng: 99.02412 };
     let deliveryCalcSeq = 0;
     let deliveryCalcDebounceTimer = null;
-    let lastDragEstTime = 0;
-    let lastDragShown = null; // fee on screen during a drag: written again only when it changes
+    let lastFeeQuote = null; // { lat, lng, fee, isOutOfZone, at }: the server's answer, so the same pin is not priced twice
+    function knownFeeQuote(lat, lng) {
+        const q = lastFeeQuote;
+        return q && Date.now() - q.at < 600000 && getGeoDistanceMeters(q.lat, q.lng, lat, lng) < 5 ? q : null;
+    }
+
+    function showNoPinYet() {
+        showPinAddress(gpsFailed ? 'ยังหาตำแหน่งของคุณไม่เจอ ไม่เป็นไร' : 'เริ่มจากบอกเราว่าส่งที่ไหน');
+        document.getElementById('map-pin-sub').textContent = 'พิมพ์ชื่อที่พักในช่องค้นหา หรือเลื่อนแผนที่ให้หมุดตรงจุดส่ง';
+        showMapFee('none');
+    }
 
     function calculateEstimatedDeliveryFee(destLat, destLng) {
         const straightMeters = getGeoDistanceMeters(STORE_ORIGIN_COORDS.lat, STORE_ORIGIN_COORDS.lng, destLat, destLng);
@@ -13745,37 +13881,18 @@
             }
         }
 
+        const onMap = document.getElementById('sheet-map').classList.contains('open');
+        loadNearbyPlaces(lat, lng);
+        if (onMap && !hasConfirmedPin()) return showNoPinYet();
+
         const setZoneState = (isOutOfZone, fee) => {
             window.isExpressOutOfZone = Boolean(isOutOfZone);
             const priceBadge = document.getElementById('cart-express-price-badge');
-            const mapFeeTitle = document.getElementById('map-delivery-fee-title');
-            const mapFeeBadge = document.getElementById('map-delivery-fee-badge');
-            const mapDistTime = document.getElementById('map-delivery-dist-time');
-            const confirmBtn = document.getElementById('btn-map-confirm-action');
-
             if (isOutOfZone) {
                 expressFee = 0;
                 if (priceBadge) {
                     priceBadge.textContent = 'อยู่นอกพื้นที่';
                     priceBadge.style.color = '#ef4444';
-                }
-                if (mapFeeTitle) {
-                    mapFeeTitle.textContent = 'อยู่นอกพื้นที่ให้บริการ';
-                    mapFeeTitle.style.color = '#ef4444';
-                }
-                if (mapFeeBadge) {
-                    mapFeeBadge.textContent = 'อยู่นอกพื้นที่';
-                    mapFeeBadge.style.color = '#ef4444';
-                }
-                if (mapDistTime) {
-                    mapDistTime.textContent = 'จัดส่งด่วนเฉพาะในตัวเมืองเชียงใหม่และหนองหอย (ไม่เกิน 15 กม.)';
-                    mapDistTime.style.color = '#94a3b8';
-                }
-                if (confirmBtn) {
-                    confirmBtn.disabled = true;
-                    confirmBtn.style.opacity = '0.55';
-                    confirmBtn.style.cursor = 'not-allowed';
-                    confirmBtn.textContent = 'อยู่นอกพื้นที่ให้บริการส่งด่วน';
                 }
             } else {
                 expressFee = fee;
@@ -13783,58 +13900,55 @@
                     priceBadge.textContent = `฿${expressFee}`;
                     priceBadge.style.color = '';
                 }
-                if (mapFeeTitle) {
-                    mapFeeTitle.textContent = `ค่าส่งด่วน ฿${expressFee}`;
-                    mapFeeTitle.style.color = '#ffffff';
-                }
-                if (mapFeeBadge) {
-                    mapFeeBadge.textContent = `฿${expressFee}`;
-                    mapFeeBadge.style.color = '#ff6b00';
-                }
-                if (mapDistTime) {
-                    mapDistTime.textContent = 'ส่งด่วนถึงที่หมาย 1-3 ชั่วโมง';
-                    mapDistTime.style.color = '#475569';
-                }
-                if (confirmBtn) {
-                    confirmBtn.disabled = false;
-                    confirmBtn.style.opacity = '1';
-                    confirmBtn.style.cursor = 'pointer';
-                    confirmBtn.textContent = 'ยืนยันที่อยู่จัดส่ง';
-                }
             }
             updateCartUI();
+            if (onMap) showMapFee(isOutOfZone ? 'out' : 'ready', fee);
         };
 
-        // 1. Instant dynamic local distance & fee calculation (0ms response on pin move)
-        const instantEst = calculateEstimatedDeliveryFee(lat, lng);
-        setZoneState(instantEst.isOutOfZone, instantEst.fee);
-
-        // 2. Debounced background fetch to server for exact OSRM turn-by-turn driving route
+        // The customer sees one price: the server's, by road. The straight-line estimate steps in only when the server
+        // does not answer, or when the pin is too far out for any road to be short enough.
+        const estimate = calculateEstimatedDeliveryFee(lat, lng);
+        const known = knownFeeQuote(lat, lng);
         clearTimeout(deliveryCalcDebounceTimer);
         const thisSeq = ++deliveryCalcSeq;
-        deliveryCalcDebounceTimer = setTimeout(() => {
-            fetch(window.API_BASE + '/api/selfservice/calculate-delivery', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lat, lng })
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (thisSeq !== deliveryCalcSeq) return; // Discard stale out-of-order response
-                if (data && data.success) {
-                    setZoneState(data.isOutOfZone, typeof data.fee === 'number' ? data.fee : instantEst.fee);
-                }
-            })
-            .catch(() => {
-                // Keep the instant local estimation if backend is busy/sleeping
-            });
-        }, 220);
+        if (known) {
+            setZoneState(known.isOutOfZone, known.fee);
+        } else {
+            if (onMap) showMapFee('pending');
+            else setZoneState(estimate.isOutOfZone, estimate.fee);
+            deliveryCalcDebounceTimer = setTimeout(() => {
+                const stop = new AbortController();
+                const slow = setTimeout(() => stop.abort(), 6000);
+                fetch(window.API_BASE + '/api/selfservice/calculate-delivery', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ lat, lng }),
+                    signal: stop.signal
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data || !data.success || (typeof data.fee !== 'number' && !data.isOutOfZone)) throw new Error('no quote');
+                    if (thisSeq !== deliveryCalcSeq) return; // the pin has moved on
+                    lastFeeQuote = { lat, lng, fee: data.fee, isOutOfZone: !!data.isOutOfZone, at: Date.now() };
+                    setZoneState(data.isOutOfZone, data.fee);
+                })
+                .catch(() => { if (thisSeq === deliveryCalcSeq) setZoneState(estimate.isOutOfZone, estimate.fee); })
+                .finally(() => clearTimeout(slow));
+            }, 220);
+        }
 
-        loadNearbyPlaces(lat, lng);
+        const sub = document.getElementById('map-pin-sub');
+        if (sub) sub.textContent = 'ไรเดอร์จะไปตามหมุดนี้';
+        if (pinAddressShown && currentPlaceNameCoords && pinAddressLang === getLanguage() && getGeoDistanceMeters(currentPlaceNameCoords.lat, currentPlaceNameCoords.lng, lat, lng) < 5) {
+            currentPlaceNameCoords = { lat, lng };
+            clearTimeout(reverseGeocodeTimer);
+            ++reverseGeocodeSeq;
+            return;
+        }
 
         const geoSeq = ++reverseGeocodeSeq;
         const pinAddrEl = document.getElementById('map-pin-address');
-        if (pinAddrEl) pinAddrEl.textContent = 'กำลังดึงที่อยู่จากพิกัด...';
+        showPinAddress('กำลังหาชื่อถนน...');
 
         // `shown`: the same address in the customer's language; the Thai one goes with the order
         const applyPlaceLabel = (displayName, shown) => {
@@ -13842,7 +13956,8 @@
             currentPlaceName = displayName;
             currentPlaceNameCoords = { lat, lng };
             const shownName = (shown || displayName).split(',').filter(part => !isSchoolName(part)).join(',').trim();
-            if (pinAddrEl) pinAddrEl.textContent = shownName;
+            showPinAddress(shownName, true);
+            pinAddressLang = getLanguage();
             const subAddr = document.getElementById('member-sub-address');
             if (subAddr) subAddr.textContent = shownName.slice(0, 32) + '...';
             return true;
@@ -13861,7 +13976,7 @@
                 return osmAddress()
                     .then(([nomLabel, nomShown]) => {
                         if (!applyPlaceLabel(nomLabel, nomShown) && geoSeq === reverseGeocodeSeq && pinAddrEl) {
-                            pinAddrEl.textContent = `พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                            showPinAddress(`พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
                         }
                     });
             })
@@ -13869,12 +13984,12 @@
                 osmAddress()
                     .then(([nomLabel, nomShown]) => {
                         if (!applyPlaceLabel(nomLabel, nomShown) && geoSeq === reverseGeocodeSeq && pinAddrEl) {
-                            pinAddrEl.textContent = `พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                            showPinAddress(`พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
                         }
                     })
                     .catch(() => {
                         if (geoSeq === reverseGeocodeSeq && pinAddrEl) {
-                            pinAddrEl.textContent = `พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                            showPinAddress(`พิกัด GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
                         }
                     });
             }), 300);
@@ -13903,11 +14018,6 @@
         );
     }
 
-    function togglePinDetailEdit() {
-        const wrap = document.getElementById('pin-address-detail-input-wrap');
-        if (wrap) wrap.style.display = wrap.style.display === 'none' ? 'block' : 'none';
-    }
-
     function confirmPinLocation() {
         // The map starts at a default point; it is never accepted as the delivery pin
         if (!hasConfirmedPin()) {
@@ -13919,14 +14029,15 @@
             return;
         }
         const detailInput = document.getElementById('pin-address-detail-input');
-        const unit = detailInput ? detailInput.value.trim() : '';
         const placeName = chosenPlaceName();
-        const problem = addressProblem({ unit, place: placeName, type: selectedPlace ? selectedPlace.type : '' });
+        const placeType = selectedPlace ? selectedPlace.type : '';
+        // The number is asked for in step 3 only; where the name is enough, an old number or room is not carried along
+        const askedForUnit = document.getElementById('sheet-map').dataset.step === 'house';
+        const unit = detailInput && askedForUnit ? detailInput.value.trim() : '';
+        const problem = addressProblem({ unit, place: placeName, type: placeType });
         if (problem) {
-            const choosing = problem.field === 'place' && !selectedPlace && !placeIsOther;
-            showToast(choosing ? 'แตะเลือกชื่อสถานที่ก่อนนะ ถ้าไม่มีในรายการ กด "บ้านทั่วไป"' : problem.msg);
-            if (choosing) document.getElementById('map-place-picker').scrollIntoView({ block: 'start' });
-            else if (problem.field === 'unit' || placeIsOther) markMissingField(problem.field === 'unit' ? 'pin-address-detail-input' : 'pin-place-name-input');
+            showStepError(problem.msg);
+            if (askedForUnit) markMissingField(problem.field === 'unit' ? 'pin-address-detail-input' : 'pin-place-name-input');
             return;
         }
         const extra = joinAddressParts(unit, placeName);
